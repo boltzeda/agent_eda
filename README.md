@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="assets/banner.png" alt="Agent-EDA" width="100%">
+  <img src="assets/agent-eda-wordmark.png" alt="Agent-EDA" width="100%">
 </p>
 
 # Agent-EDA
