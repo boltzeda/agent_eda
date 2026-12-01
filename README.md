@@ -2,62 +2,44 @@
   <img src="assets/banner.png" alt="Agent-EDA" width="100%">
 </p>
 
-# Agent-EDA ☤
-<p align="center">
-  <a href="https://github.com/boltzeda/agent_eda">Agent-EDA</a> | <a href="https://github.com/boltzeda/agent_eda">BoltzPCB</a>
-</p>
-<p align="center">
-  <a href="https://github.com/boltzeda/agent_eda"><img src="https://img.shields.io/badge/Docs-Agent--EDA-BC52FF?style=for-the-badge" alt="Documentation"></a>
-  <a href="https://github.com/boltzeda/agent_eda/discussions"><img src="https://img.shields.io/badge/Discord-5865F2?style=for-the-badge&logo=discord&logoColor=white" alt="Discord"></a>
-  <a href="https://github.com/boltzeda/agent_eda/blob/main/LICENSE"><img src="https://img.shields.io/badge/License-MIT-green?style=for-the-badge" alt="License: MIT"></a>
-  <a href="https://github.com/boltzeda"><img src="https://img.shields.io/badge/Built%20by-BoltzPCB-blueviolet?style=for-the-badge" alt="Built by BoltzPCB"></a>
-  <a href="README.zh-CN.md"><img src="https://img.shields.io/badge/Lang-中文-red?style=for-the-badge" alt="中文"></a>
-  <a href="README.ur-pk.md"><img src="https://img.shields.io/badge/Lang-اردو-green?style=for-the-badge" alt="اردو"></a>
-  <a href="README.es.md"><img src="https://img.shields.io/badge/Lang-Español-orange?style=for-the-badge" alt="Español"></a>
-</p>
+# Agent-EDA
 
-**Agent-EDA is BoltzPCB's electronics design agent.** It provides the interactive `eda` CLI, dashboard, provider integrations, skills, and KiCad-oriented tools for circuit design, simulation, schematic generation, and PCB workflows.
+An electronics design agent by **BoltzPCB**.
+
+Agent-EDA provides an interactive `eda` CLI and dashboard for circuit design,
+component research, KiCad library generation, schematic capture, simulation,
+firmware handoff, and PCB layout. It supports hosted APIs, subscriptions, and
+local model endpoints.
+
+[Installation](#installation) · [First steps](#first-steps) · [Commands](#commands) · [Updates](#updates) · [Troubleshooting](#troubleshooting)
 
 ## Repository and upstream policy
 
-Agent-EDA is the product repository. Hermes is retained only as a read-only upstream reference for reviewed updates.
+This repository is the Agent-EDA product and runtime. Hermes is kept only as a
+read-only upstream reference for reviewed changes.
 
 ```text
-origin
-    https://github.com/boltzeda/agent_eda.git
-    Agent-EDA's product repository
-
-upstream
-    https://github.com/NousResearch/hermes-agent.git
-    Hermes reference repository (fetch only; never push here)
+origin   https://github.com/boltzeda/agent_eda.git
+upstream https://github.com/NousResearch/hermes-agent.git  (fetch only)
 ```
 
-Configure a checkout with:
+For a new checkout, configure the upstream explicitly:
 
 ```bash
 git remote add upstream https://github.com/NousResearch/hermes-agent.git
 git remote set-url --push upstream DISABLED
 ```
 
-Use `origin` for Agent-EDA commits. Use `git fetch upstream` only to review Hermes changes. Agent-EDA upstream updates must be reviewed, reconciled with Agent-EDA changes, tested, and then committed and pushed to `origin`; they are never applied by blindly replacing the Agent-EDA runtime.
+Push Agent-EDA changes to `origin`. Review Hermes changes with `git fetch
+upstream`; do not replace this checkout blindly with upstream or push to it.
 
-Use any supported model provider, including OpenAI, Anthropic, OpenRouter, local endpoints, and custom APIs. Switch providers with `eda model` — no code changes and no provider lock-in.
+## Installation
 
-<table>
-<tr><td><b>A real terminal interface</b></td><td>Full TUI with multiline editing, slash-command autocomplete, conversation history, interrupt-and-redirect, and streaming tool output.</td></tr>
-<tr><td><b>Lives where you do</b></td><td>Telegram, Discord, Slack, WhatsApp, Signal, and CLI — all from a single gateway process. Voice memo transcription, cross-platform conversation continuity.</td></tr>
-<tr><td><b>A closed learning loop</b></td><td>Agent-curated memory with periodic nudges. Autonomous skill creation after complex tasks. Skills self-improve during use. FTS5 session search with LLM summarization for cross-session recall. <a href="https://github.com/plastic-labs/honcho">Honcho</a> dialectic user modeling. Compatible with the <a href="https://agentskills.io">agentskills.io</a> open standard.</td></tr>
-<tr><td><b>Scheduled automations</b></td><td>Built-in cron scheduler with delivery to any platform. Daily reports, nightly backups, weekly audits — all in natural language, running unattended.</td></tr>
-<tr><td><b>Delegates and parallelizes</b></td><td>Spawn isolated subagents for parallel workstreams. In Desktop, choose their provider, model, and limits under Settings → Model → Subagents, then Apply the complete route. Write Python scripts that call tools via RPC, collapsing multi-step pipelines into zero-context-cost turns.</td></tr>
-<tr><td><b>Runs anywhere, not just your laptop</b></td><td>Six built-in terminal backends — local, Docker, SSH, Modal, Daytona, and Vercel Sandbox — plus plugin backends such as Singularity/Apptainer. Daytona and Modal offer serverless persistence — your agent's environment hibernates when idle and wakes on demand, costing nearly nothing between sessions. Run it on a $5 VPS or a GPU cluster.</td></tr>
-<tr><td><b>Research-ready</b></td><td>Batch trajectory generation, trajectory compression for training the next generation of tool-calling models.</td></tr>
-</table>
+### Linux, macOS, and WSL2
 
----
-
-## Quick Install
-
-### Linux, macOS, WSL2
+Prerequisites are Git and Python 3.12 or newer. KiCad and its symbol/footprint
+libraries are required for EDA generation. The installer provisions the pinned
+Python/Node/pnpm tooling and Agent-EDA dependencies.
 
 ```bash
 git clone https://github.com/boltzeda/agent_eda.git
@@ -67,217 +49,136 @@ eda model
 eda
 ```
 
-### Windows (native, PowerShell)
-
-> **Heads up:** Native Windows runs Agent-EDA without WSL — CLI, gateway, TUI, and tools all work natively. If you'd rather use WSL2, the Linux/macOS one-liner above works there too. Found a bug? Please [file issues](https://github.com/boltzeda/agent_eda/issues).
-
-Run this in PowerShell:
+### Windows PowerShell
 
 ```powershell
 git clone https://github.com/boltzeda/agent_eda.git
-cd agent_eda
+Set-Location agent_eda
 . .\activate.ps1
 eda model
 eda
 ```
 
-The source installer delegates Python 3.14, Node.js, npm, pnpm, ripgrep, FFmpeg,
-and Python dependencies to PM. If Git is absent, it stages the verified Git
-for Windows archive in the Agent-EDA tool store. It does not replace your system Git.
-See the Agent-EDA installer scripts in `scripts/` for the supported installation methods.
-for the separate MSIX/App Installer package and its update ownership.
+If using Command Prompt, run the PowerShell installer from the checkout and
+refresh the terminal after it completes:
 
-> **Android / Termux:** A signed APT repository is available for aarch64 devices, with a `stable` channel (tagged releases) and a prerelease `canary` channel. The package includes Python, Node.js, and the TUI. Use the [Termux guide](https://github.com/boltzeda/agent_eda/tree/main/website/docs/getting-started/termux), not the desktop/server installer script.
->
-> **Windows:** Native Windows is fully supported — the PowerShell one-liner above installs everything. If you'd rather use WSL2, the Linux command works there too. Native Windows state lives under `%LOCALAPPDATA%\agent-eda`; WSL2 state lives under `~/.agent_eda`.
-
-After installation:
-
-```bash
-source ~/.bashrc    # reload shell (or: source ~/.zshrc)
-eda                 # start chatting!
+```bat
+powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\install.ps1
 ```
 
-### EDA tool environments
+The default profile is stored at `~/.agent_eda` on Unix-like systems and under
+`%LOCALAPPDATA%\agent-eda` on Windows. Credentials, sessions, logs, and caches
+are kept in the profile, not in the Git checkout.
 
-The KiCad, datasheet, model-acquisition, and PCB tools are independent and
-each has its own environment under `tools/tool_environments/`. Their tracked
-`requirements.txt` manifests are part of this repository; setup recreates the
-environments on a new machine (Python 3.12+ is used by default because the
-schematic generator depends on `circuit-synth`):
+### Independent EDA tool environments
+
+KiCad, datasheet, model-acquisition, and PCB tools are independent. Their
+requirements are tracked in `tools/*/requirements.txt` and their generated
+environments live in `tools/tool_environments/` (machine-local and untracked).
 
 ```bash
 python3 tools/setup_tool_environments.py
+python3 tools/setup_tool_environments.py --tool pcb_workflow
 ```
 
-Use `--tool NAME` to prepare one tool, and `--recreate` when intentionally
-rebuilding that tool. Generated `.venv` directories are machine-local and are
-not committed. `eda status` and the compatible shorthand `eda --status` show
-the active runtime/provider state.
+The setup script uses Python 3.12 by default because the schematic generator
+depends on `circuit-synth`.
 
-### Troubleshooting
+## First steps
 
-#### Windows Defender or antivirus flags `uv.exe` as malware
+1. Run `eda model` and choose a provider and model. Agent-EDA does not require
+   external portal login.
+2. Start the CLI with `eda`; use `/help`, `/model`, and `/skills` inside it.
+3. Describe the circuit and its constraints. Agent-EDA will clarify
+   requirements, pins, interfaces, and package variants before generation.
+4. For a complete design, the preferred sequence is: requirements and pin
+   review → symbol/footprint verification → schematic → ERC and circuit
+   simulation → placement and layout → routing and final checks. Placement is
+   reviewed before routing; any skipped stage is reported as unverified.
+5. Keep the KiCad project, generated libraries, simulation results, and design
+   records together in the project directory.
 
-If your antivirus (Bitdefender, Windows Defender, etc.) quarantines `uv.exe` from the Agent-EDA `bin` folder (`%LOCALAPPDATA%\agent-eda\bin\uv.exe`), this is a **false positive**. The file is Astral's `uv` — the Rust Python package manager Agent-EDA bundles to manage its Python environment. ML-based antivirus engines commonly flag unsigned Rust binaries that download and install packages.
+Example request:
 
-**To verify your copy is authentic:**
-
-```powershell
-# Install GitHub CLI if needed
-winget install --id GitHub.cli
-
-# Login to GitHub
-gh auth login
-
-# Run verification
-$uv = "$env:LOCALAPPDATA\agent-eda\bin\uv.exe"
-$ver = (& $uv --version).Split(' ')[1]
-[Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12
-$zip = "$env:TEMP\uv.zip"
-Invoke-WebRequest "https://github.com/astral-sh/uv/releases/download/$ver/uv-x86_64-pc-windows-msvc.zip" -OutFile $zip -UseBasicParsing
-gh attestation verify $zip --repo astral-sh/uv
-Expand-Archive $zip "$env:TEMP\uv_x" -Force
-(Get-FileHash "$env:TEMP\uv_x\uv.exe").Hash -eq (Get-FileHash $uv).Hash
+```text
+Design a 12 V to 5 V LM2596 buck converter. Verify the package, symbols,
+footprints, feedback network, simulation assumptions, and PCB constraints before
+generating the KiCad schematic and two-layer board.
 ```
 
-If attestation says "Verification succeeded" and the last line prints `True`, you're good.
+## Commands
 
-**To whitelist Agent-EDA:**
-- **Windows Defender:** Run PowerShell as Admin → `Add-MpPreference -ExclusionPath "$env:LOCALAPPDATA\agent-eda\bin"`
-- **Bitdefender:** Add an exception in the Bitdefender console (Protection > Antivirus > Settings > Manage Exceptions)
-- Whitelist the **folder**, not the file hash — Agent-EDA upstream updates `uv` and the hash changes every version
+| Command | Purpose |
+|---|---|
+| `eda` | Start the interactive Agent-EDA CLI |
+| `eda model` | Select or authenticate a provider and model |
+| `eda status` | Show runtime, provider, profile, and tool status |
+| `eda --status` | Compatibility alias for `eda status` |
+| `eda dashboard` | Build/serve the web dashboard |
+| `eda doctor` | Diagnose installation and environment problems |
+| `eda update` | Update the checkout from Agent-EDA `origin` |
+| `eda setup` | Run setup and dependency checks |
+| `/help` | Show in-session commands |
+| `/model` | Change provider/model during a session |
+| `/skills` | Browse available skills |
+| `/update` | Update from inside an active CLI session |
 
-For more context, see the upstream Astral reports: [astral-sh/uv#13553](https://github.com/astral-sh/uv/issues/13553), [astral-sh/uv#15011](https://github.com/astral-sh/uv/issues/15011), [astral-sh/uv#10079](https://github.com/astral-sh/uv/issues/10079).
+`/update` is an in-session command. In a normal terminal use `eda update`; do
+not type `eda /update`.
 
----
+## Updates
 
-## Getting Started
+The direct fork is updated from the Agent-EDA repository:
 
 ```bash
-eda                 # Interactive CLI — start a conversation
-eda model           # Choose your LLM provider and model
-eda tools           # Configure which tools are enabled
-eda config set      # Set individual config values
-eda config get      # Print individual config values
-eda gateway         # Start the messaging gateway (Telegram, Discord, etc.)
-eda setup            # Run the full setup wizard
-eda update           # Update Agent-EDA
-eda doctor           # Diagnose any issues
+git status
+eda update
 ```
 
-📖 **[Agent-EDA repository →](https://github.com/boltzeda/agent_eda)**
+The updater preserves `.agent_eda` profile data and rebuilds generated assets
+when the checkout changes. If the checkout came from an older pinned-release
+layout and cannot fast-forward to this direct-fork history, make a fresh clone
+instead of merging unrelated histories.
 
----
+Hermes remains a reviewed upstream source. A Hermes update is not installed
+automatically: fetch it, inspect the diff, reconcile Agent-EDA patches, run the
+qualification checks, and then publish a tested Agent-EDA commit.
 
-## Provider authentication
+## Troubleshooting
 
-Agent-EDA does not require portal login authentication. Configure a provider with
-`eda model`, or provide the provider's API key/configuration through the normal
-Agent-EDA profile settings.
+**`eda` is not found.** Activate the checkout in the current terminal with
+`source ./activate` (PowerShell: `. .\activate.ps1`), or add the installer's
+bin directory to PATH and open a new terminal.
 
----
+**Setup appears stuck.** The first setup provisions Python, Node, pnpm, and
+tool environments. Allow several minutes and rerun the setup command if it was
+interrupted.
 
-## CLI vs Messaging Quick Reference
+**A provider does not respond.** Run `eda model`, select a configured provider,
+and check `eda status`. Agent-EDA does not require external portal authentication.
 
-Agent-EDA has two entry points: start the terminal UI with `eda`, or run the
-gateway and talk to it from Telegram, Discord, Slack, WhatsApp, Signal, or
-Email. Once you're in a conversation, many slash commands are shared across
-both interfaces.
+**The dashboard port is busy.** Start it on another port, for example
+`eda dashboard --port 9120`, or stop the process currently listening on the
+reported port.
 
-| Action                         | CLI                                           | Messaging platforms                                                              |
-| ------------------------------ | --------------------------------------------- | -------------------------------------------------------------------------------- |
-| Start chatting                 | `eda`                                      | Run `eda gateway setup` + `eda gateway start`, then send the bot a message |
-| Start fresh conversation       | `/new` or `/reset`                            | `/new` or `/reset`                                                               |
-| Change model                   | `/model [provider:model]`                     | `/model [provider:model]`                                                        |
-| Set a personality              | `/personality [name]`                         | `/personality [name]`                                                            |
-| Retry or undo the last turn    | `/retry`, `/undo`                             | `/retry`, `/undo`                                                                |
-| Compress context / check usage | `/compress`, `/usage`, `/insights [--days N]` | `/compress`, `/usage`, `/insights [days]`                                        |
-| Browse skills                  | `/skills` or `/<skill-name>`                  | `/<skill-name>`                                                                  |
-| Interrupt current work         | `Ctrl+C` or send a new message                | `/stop` or send a new message                                                    |
-| Platform-specific status       | `/platforms`                                  | `/status`, `/sethome`                                                            |
+**A KiCad tool fails to import.** Rebuild its isolated environment with
+`python3 tools/setup_tool_environments.py --tool TOOL --recreate`, then rerun
+the tool's doctor or entrypoint check.
 
-For the full command lists, see the [CLI guide](https://github.com/boltzeda/agent_eda/tree/main/website/docs/user-guide/cli) and the [Messaging Gateway guide](https://github.com/boltzeda/agent_eda/tree/main/website/docs/user-guide/messaging).
+## Development
 
----
+The core runtime is a direct Hermes fork with Agent-EDA branding, provider
+paths, dashboard assets, skills, and electronics plugins maintained in this
+repository. Internal compatibility names such as `hermes_cli` remain where the
+runtime imports them; they are implementation details, not the product name.
 
-## Documentation
-
-All documentation lives in the repository's **[Agent-EDA documentation](https://github.com/boltzeda/agent_eda/tree/main/website/docs/)**:
-
-| Section                                                                                             | What's Covered                                             |
-| --------------------------------------------------------------------------------------------------- | ---------------------------------------------------------- |
-| [Quickstart](https://github.com/boltzeda/agent_eda/tree/main/website/docs/getting-started/quickstart)                 | Install → setup → first conversation in 2 minutes          |
-| [CLI Usage](https://github.com/boltzeda/agent_eda/tree/main/website/docs/user-guide/cli)                              | Commands, keybindings, personalities, sessions             |
-| [Configuration](https://github.com/boltzeda/agent_eda/tree/main/website/docs/user-guide/configuration)                | Config file, providers, models, all options                |
-| [Messaging Gateway](https://github.com/boltzeda/agent_eda/tree/main/website/docs/user-guide/messaging)                | Telegram, Discord, Slack, WhatsApp, Signal, Home Assistant |
-| [Security](https://github.com/boltzeda/agent_eda/tree/main/website/docs/user-guide/security)                          | Command approval, DM pairing, container isolation          |
-| [Tools & Toolsets](https://github.com/boltzeda/agent_eda/tree/main/website/docs/user-guide/features/tools)            | 40+ tools, toolset system, terminal backends               |
-| [Skills System](https://github.com/boltzeda/agent_eda/tree/main/website/docs/user-guide/features/skills)              | Procedural memory, Skills Hub, creating skills             |
-| [Memory](https://github.com/boltzeda/agent_eda/tree/main/website/docs/user-guide/features/memory)                     | Persistent memory, user profiles, best practices           |
-| [MCP Integration](https://github.com/boltzeda/agent_eda/tree/main/website/docs/user-guide/features/mcp)               | Connect any MCP server for extended capabilities           |
-| [Cron Scheduling](https://github.com/boltzeda/agent_eda/tree/main/website/docs/user-guide/features/cron)              | Scheduled tasks with platform delivery                     |
-| [Context Files](https://github.com/boltzeda/agent_eda/tree/main/website/docs/user-guide/features/context-files)       | Project context that shapes every conversation             |
-| [Architecture](https://github.com/boltzeda/agent_eda/tree/main/website/docs/developer-guide/architecture)             | Project structure, agent loop, key classes                 |
-| [Contributing](https://github.com/boltzeda/agent_eda/tree/main/website/docs/developer-guide/contributing)             | Development setup, PR process, code style                  |
-| [CLI Reference](https://github.com/boltzeda/agent_eda/tree/main/website/docs/reference/cli-commands)                  | All commands and flags                                     |
-| [Environment Variables](https://github.com/boltzeda/agent_eda/tree/main/website/docs/reference/environment-variables) | Complete env var reference                                 |
-
----
-
-## Migrating from OpenClaw or another agent
-
-If you're coming from OpenClaw, Claude Code, Codex CLI or Cursor, Agent-EDA can import your settings, memories and skills (and, for OpenClaw, API keys when you ask for them).
-
-**During setup:** `eda setup` asks whether to import from another agent, pre-selects the ones it finds (`~/.openclaw`, `~/.claude`, `~/.codex`, `~/.cursor`), installs the official `agent-importers` plugin and runs the import with a preview first.
-
-**Anytime after install:**
-
-```bash
-eda plugins install agent-importers          # once per profile
-eda import-agent openclaw                    # interactive migration (full preset)
-eda import-agent openclaw --dry-run          # preview what would be migrated
-eda import-agent openclaw --migrate-secrets  # also bring allowlisted API keys
-eda import-agent claude-code                 # or codex / cursor
-```
-
-What gets imported from OpenClaw:
-
-- **SOUL.md** — persona file
-- **Memories** — MEMORY.md and USER.md entries
-- **Skills** — user-created skills → `~/.agent_eda/skills/openclaw-imports/`
-- **Command allowlist** — approval patterns
-- **Messaging settings** — platform configs, allowed users, working directory
-- **API keys** — allowlisted secrets (Telegram, OpenRouter, OpenAI, Anthropic, ElevenLabs), only with `--migrate-secrets`
-- **TTS assets** — workspace audio files
-- **Workspace instructions** — AGENTS.md (with `--workspace-target`)
-
-`eda claw migrate` still works as the older spelling. See the [OpenClaw migration guide](https://github.com/boltzeda/agent_eda/tree/main/website/docs/guides/migrate-from-openclaw) and [Import from Other Agents](https://github.com/boltzeda/agent_eda/tree/main/website/docs/user-guide/import-from-other-agents).
-
----
-
-## Contributing
-
-We welcome contributions! See the [Contributing Guide](https://github.com/boltzeda/agent_eda/tree/main/website/docs/developer-guide/contributing) for development setup, code style, and PR process.
-
-Start with the [PM developer workflow](website/docs/reference/package-management.md#developer-workflow)
-for activation, daily use, dependency changes, and leaving the environment.
-[Development Setup](CONTRIBUTING.md#development-setup) covers the separate test environment and verification commands.
-
----
-
-## Community
-
-- 💬 [Discord](https://github.com/boltzeda/agent_eda/discussions)
-- 📚 [Skills Hub](https://agentskills.io)
-- 🐛 [Issues](https://github.com/boltzeda/agent_eda/issues)
-- 🔌 [computer-use-linux](https://github.com/avifenesh/computer-use-linux) — Linux desktop-control MCP server for Agent-EDA and other MCP hosts, with AT-SPI accessibility trees, Wayland/X11 input, screenshots, and compositor window targeting.
-- 🔌 [HermesClaw](https://github.com/AaronWong1999/hermesclaw) — Community WeChat bridge that can connect Agent-EDA and OpenClaw.
-
----
+Run frontend checks from the repository root with the project's pinned package
+manager, and run the relevant Python/plugin tests before publishing a change.
+Generated environments, caches, profile data, and dashboard build output are
+machine-local and should not be committed.
 
 ## License
 
-MIT — see [LICENSE](LICENSE).
-
-Built by [BoltzPCB](https://github.com/boltzeda).
+Agent-EDA product changes are released under the MIT License. See [LICENSE](LICENSE).
+The repository also contains upstream Hermes-derived code and third-party
+components; retain their notices and consult the relevant package licenses.
