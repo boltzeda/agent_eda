@@ -44,49 +44,51 @@ Python/Node/pnpm tooling and Agent-EDA dependencies.
 ```bash
 git clone https://github.com/boltzeda/agent_eda.git
 cd agent_eda
-source ./activate
+bash ./setup-hermes.sh
+source ~/.bashrc   # or: source ~/.zshrc
 eda model
 eda
 ```
 
-For permanent use in new terminals, run the full setup once instead of only
-sourcing activation:
+Setup creates the runtime and all twelve isolated EDA tool environments,
+publishes `eda` to `~/.local/bin`, and registers that directory in the shell
+startup file. Open a new terminal after setup to use `eda` from any directory.
+To select this checkout explicitly in an existing shell, use:
 
 ```bash
-bash ./setup-hermes.sh
-source ~/.bashrc   # or: source ~/.zshrc
+source ./activate
 ```
-
-Setup publishes `eda` to `~/.local/bin` and registers that directory in the
-shell startup file. The activation script remains useful when selecting this
-checkout explicitly.
 
 ### Windows PowerShell
 
 ```powershell
 git clone https://github.com/boltzeda/agent_eda.git
 Set-Location agent_eda
-. .\activate.ps1
+powershell -NoProfile -ExecutionPolicy Bypass -File .\setup-hermes.ps1
+```
+
+Setup creates the runtime and all twelve isolated EDA tool environments,
+publishes the launcher under `%LOCALAPPDATA%\agent-eda\bin`, and registers it
+in the Windows User PATH. Open a new PowerShell terminal, then run:
+
+```powershell
 eda model
 eda
 ```
 
-For permanent use in new PowerShell terminals, run the setup script once:
+To select this checkout explicitly in the current PowerShell session, use:
 
 ```powershell
+. .\activate.ps1
+```
+
+The same setup works from Command Prompt:
+
+```bat
 powershell -NoProfile -ExecutionPolicy Bypass -File .\setup-hermes.ps1
 ```
 
-It publishes the launcher under `%LOCALAPPDATA%\agent-eda\bin` and registers
-that directory in the Windows User PATH. Open a new terminal afterward; the
-activation script remains useful for the current checkout.
-
-If using Command Prompt, run the PowerShell installer from the checkout and
-refresh the terminal after it completes:
-
-```bat
-powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\install.ps1
-```
+Close and reopen Command Prompt after setup so it receives the updated User PATH.
 
 The default profile is stored at `~/.agent_eda` on Unix-like systems and under
 `%LOCALAPPDATA%\agent-eda` on Windows. Credentials, sessions, logs, and caches
@@ -195,7 +197,7 @@ the tool's doctor or entrypoint check.
 
 ## Development
 
-The core runtime is a direct Hermes fork with Agent-EDA branding, provider
+The core runtime is a Hermes-derived runtime with Agent-EDA branding, provider
 paths, dashboard assets, skills, and electronics plugins maintained in this
 repository. Internal compatibility names such as `hermes_cli` remain where the
 runtime imports them; they are implementation details, not the product name.
