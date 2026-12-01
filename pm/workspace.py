@@ -135,7 +135,17 @@ def _copy_core_inputs(source: Path, destination: Path) -> None:
                      or entry.name in _ROOT_DATA_DIRS
                      or any(fnmatch.fnmatchcase(entry.name, pattern) for pattern in package_roots))):
             target = destination / entry.name
-            shutil.copytree(entry, target, ignore=ignore)
+            # Windows' extended path form avoids MAX_PATH during the deep
+            # workspace copy without requiring a machine-wide registry change.
+            if os.name == "nt":
+                def extended(path: Path) -> str:
+                    absolute = str(path.resolve())
+                    if absolute.startswith("\\\\"):
+                        return "\\\\?\\UNC\\" + absolute[2:]
+                    return "\\\\?\\" + absolute
+                shutil.copytree(extended(entry), extended(target), ignore=ignore)
+            else:
+                shutil.copytree(entry, target, ignore=ignore)
     for name in files:
         entry = source / name
         if not entry.is_file() or entry.is_symlink():
