@@ -13,6 +13,7 @@ act/
 .act-sandbox-agent.*
 .venv/
 .venv
+tools/tool_environments/.agent-eda-tool-environments.json
 .vscode/
 .env
 .op.env

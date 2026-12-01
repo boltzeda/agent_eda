@@ -105,6 +105,14 @@ try {
 }
 Write-Host 'Tools + dependencies installed (hash-verified via pm + uv.lock)' -ForegroundColor Green
 
+# Agent-EDA tools are isolated from the core runtime. The helper records
+# requirements hashes, so activation verifies unchanged environments without
+# reinstalling them on every new PowerShell session.
+Write-Host 'Checking Agent-EDA tool environments...' -ForegroundColor Cyan
+$toolSetup = Join-Path $repo 'tools/setup_tool_environments.py'
+& $bootPy.Trim() $toolSetup
+if ($LASTEXITCODE -ne 0) { throw 'Agent-EDA tool-environment setup failed' }
+
 if ($RuntimeOnly) { exit 0 }
 
 # ---------------------------------------------------------------------------

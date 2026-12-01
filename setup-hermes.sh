@@ -184,6 +184,15 @@ if ! "$boot_py" -m pm.cli install "${pm_args[@]}"; then
 fi
 echo -e "${GREEN}✓${NC} Tools + dependencies installed (hash-verified via pm + uv.lock)"
 
+# Agent-EDA tools are intentionally isolated from the core runtime. The
+# setup helper records each requirements hash, so activation can call it safely
+# without reinstalling unchanged environments on every new shell.
+echo -e "${CYAN}→${NC} Checking Agent-EDA tool environments..."
+if ! AGENT_EDA_UV="$uv" "$boot_py" "$SCRIPT_DIR/tools/setup_tool_environments.py"; then
+    echo -e "${RED}✗${NC} Agent-EDA tool-environment setup failed" >&2
+    exit 1
+fi
+
 if [ "$runtime_only" = true ]; then
     exit 0
 fi

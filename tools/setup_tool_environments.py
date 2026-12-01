@@ -3,6 +3,8 @@
 from __future__ import annotations
 
 import argparse
+import hashlib
+import json
 import os
 import shutil
 import subprocess
@@ -11,6 +13,7 @@ from pathlib import Path
 
 TOOLS_ROOT = Path(__file__).resolve().parent
 ENVIRONMENTS_ROOT = TOOLS_ROOT / "tool_environments"
+STATE_FILE = ENVIRONMENTS_ROOT / ".agent-eda-tool-environments.json"
 TOOL_NAMES = (
     "component_datasheet_prepare",
     "component_datasheet_parse",
@@ -28,7 +31,7 @@ TOOL_NAMES = (
 
 
 def _uv() -> str:
-    executable = shutil.which("uv")
+    executable = os.environ.get("AGENT_EDA_UV") or shutil.which("uv")
     if not executable:
         candidate = Path.home() / ".local" / "bin" / ("uv.exe" if os.name == "nt" else "uv")
         if candidate.is_file():
@@ -68,6 +71,39 @@ def _system_kicad_python() -> Path | None:
     return None
 
 
+def _requirements_digest(requirements: Path) -> str:
+    return hashlib.sha256(requirements.read_bytes()).hexdigest()
+
+
+def _load_state() -> dict[str, dict[str, str]]:
+    try:
+        value = json.loads(STATE_FILE.read_text(encoding="utf-8"))
+    except (FileNotFoundError, OSError, json.JSONDecodeError):
+        return {}
+    return value if isinstance(value, dict) else {}
+
+
+def _state_matches(
+    state: dict[str, dict[str, str]],
+    tool_name: str,
+    requirements: Path,
+    pcb_python: str | None,
+    python: Path,
+) -> bool:
+    record = state.get(tool_name)
+    if not isinstance(record, dict) or record.get("requirements_sha256") != _requirements_digest(requirements):
+        return False
+    expected_pcb_python = str(Path(pcb_python).expanduser().resolve()) if pcb_python else ""
+    return record.get("pcb_python") == expected_pcb_python and python.is_file()
+
+
+def _save_state(state: dict[str, dict[str, str]]) -> None:
+    ENVIRONMENTS_ROOT.mkdir(parents=True, exist_ok=True)
+    temporary = STATE_FILE.with_suffix(".tmp")
+    temporary.write_text(json.dumps(state, indent=2, sort_keys=True) + "\n", encoding="utf-8")
+    os.replace(temporary, STATE_FILE)
+
+
 def setup_tool(
     tool_name: str,
     python_version: str,
@@ -81,6 +117,10 @@ def setup_tool(
     if not requirements.is_file():
         raise FileNotFoundError(f"Missing requirements file: {requirements}")
     python = environment / ("Scripts/python.exe" if os.name == "nt" else "bin/python")
+    state = _load_state()
+    if not recreate and _state_matches(state, tool_name, requirements, pcb_python, python):
+        print(f"Ready: {tool_name} -> {python} (cached)")
+        return
     uv = _uv()
     if recreate and environment.exists():
         shutil.rmtree(environment)
@@ -111,6 +151,11 @@ def setup_tool(
             cwd=directory,
             check=True,
         )
+    state[tool_name] = {
+        "requirements_sha256": _requirements_digest(requirements),
+        "pcb_python": str(Path(pcb_python).expanduser().resolve()) if pcb_python else "",
+    }
+    _save_state(state)
     print(f"Ready: {tool_name} -> {python}")
 
 

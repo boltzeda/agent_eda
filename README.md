@@ -75,6 +75,12 @@ are kept in the profile, not in the Git checkout.
 KiCad, datasheet, model-acquisition, and PCB tools are independent. Their
 requirements are tracked in `tools/*/requirements.txt` and their generated
 environments live in `tools/tool_environments/` (machine-local and untracked).
+The first `source ./activate` (PowerShell: `. .\activate.ps1`) provisions all
+twelve environments automatically. A requirements-hash stamp makes later
+activations reuse unchanged environments; changed requirements are installed
+automatically.
+
+To prepare or repair tools manually, use:
 
 ```bash
 python3 tools/setup_tool_environments.py
