@@ -1,0 +1,383 @@
+{
+  "source": {
+    "extracted_data": "/home/boltzmann17/Pcb_eda/components/LM2596-TO263/kicad_library_generation/LM2596S-3.3-NOPB_kicad_parser_schema.json",
+    "guide": "/home/boltzmann17/Pcb_eda/tools/kicad_library_generator/vendor/kicad_parser/kicad_mcp/docs/FOOTPRINT_SYMBOL_CREATOR_GUIDE.md",
+    "review_overrides": null,
+    "package_rules": "/home/boltzmann17/Pcb_eda/tools/kicad_library_generator/vendor/kicad_parser/kicad_rules/package_rules.json"
+  },
+  "rule_policy": {
+    "datasheet_exact": "Copied from extracted datasheet facts.",
+    "derived_by_rule": "Generated deterministically from package/symbol rules.",
+    "needs_validation": "Ambiguous in source datasheet; review before production use.",
+    "user_config": "Project or library setting, not a datasheet field.",
+    "review_confirmed": "Cleared by an explicit review override backed by evidence."
+  },
+  "selected_package_rule": {
+    "id": "GENERIC_EXPLICIT_PADS",
+    "description": "Use an explicit KiCad-compatible pad list from the normalized extraction.",
+    "package_match": {},
+    "footprint_rule": {
+      "generator": "explicit_pads",
+      "coordinate_system": "KiCad footprint top view, positive Y down",
+      "courtyard_clearance_mm": 0.25,
+      "silkscreen_policy": "Derive simple silkscreen/fab/courtyard rectangles unless supplied explicitly."
+    }
+  },
+  "mcp_payloads": {
+    "symbols": {
+      "LM2596": {
+        "payload": {
+          "libraryPath": "/home/boltzmann17/Pcb_eda/components/LM2596-TO263/generated/TI_Regulators.kicad_sym",
+          "name": "LM2596S-3.3/NOPB",
+          "referencePrefix": "U",
+          "description": "3.3 V, 3 A step-down switching regulator",
+          "keywords": "LM2596 DDPAK/TO-263-5",
+          "datasheet": "https://www.ti.com/lit/ds/symlink/lm2596.pdf",
+          "footprint": "TI_Packages:TI_TO263-5_KTT_LM2596",
+          "inBom": true,
+          "onBoard": true,
+          "pins": [
+            {
+              "name": "VIN",
+              "number": "1",
+              "type": "power_in",
+              "length": 2.54,
+              "shape": "line",
+              "at": {
+                "x": 0.0,
+                "y": 7.62,
+                "angle": 270
+              }
+            },
+            {
+              "name": "Output",
+              "number": "2",
+              "type": "power_out",
+              "length": 2.54,
+              "shape": "line",
+              "at": {
+                "x": 7.62,
+                "y": 0.0,
+                "angle": 180
+              }
+            },
+            {
+              "name": "GND",
+              "number": "3",
+              "type": "power_in",
+              "length": 2.54,
+              "shape": "line",
+              "at": {
+                "x": 0.0,
+                "y": -7.62,
+                "angle": 90
+              }
+            },
+            {
+              "name": "Feedback",
+              "number": "4",
+              "type": "input",
+              "length": 2.54,
+              "shape": "line",
+              "at": {
+                "x": -7.62,
+                "y": 1.27,
+                "angle": 0
+              }
+            },
+            {
+              "name": "ON/OFF",
+              "number": "5",
+              "type": "input",
+              "length": 2.54,
+              "shape": "line",
+              "at": {
+                "x": -7.62,
+                "y": -1.27,
+                "angle": 0
+              }
+            }
+          ],
+          "rectangles": [
+            {
+              "x1": -5.08,
+              "y1": 5.08,
+              "x2": 5.08,
+              "y2": -5.08,
+              "width": 0.254,
+              "fill": "background"
+            }
+          ],
+          "overwrite": true
+        },
+        "field_status": {
+          "pins.1.name": "datasheet_exact",
+          "pins.1.number": "datasheet_exact",
+          "pins.1.type": "derived_by_rule",
+          "pins.1.at": "derived_by_rule",
+          "pins.1.length": "derived_by_rule",
+          "pins.2.name": "datasheet_exact",
+          "pins.2.number": "datasheet_exact",
+          "pins.2.type": "derived_by_rule",
+          "pins.2.at": "derived_by_rule",
+          "pins.2.length": "derived_by_rule",
+          "pins.3.name": "datasheet_exact",
+          "pins.3.number": "datasheet_exact",
+          "pins.3.type": "derived_by_rule",
+          "pins.3.at": "derived_by_rule",
+          "pins.3.length": "derived_by_rule",
+          "pins.4.name": "datasheet_exact",
+          "pins.4.number": "datasheet_exact",
+          "pins.4.type": "derived_by_rule",
+          "pins.4.at": "derived_by_rule",
+          "pins.4.length": "derived_by_rule",
+          "pins.5.name": "datasheet_exact",
+          "pins.5.number": "datasheet_exact",
+          "pins.5.type": "derived_by_rule",
+          "pins.5.at": "derived_by_rule",
+          "pins.5.length": "derived_by_rule",
+          "libraryPath": "user_config",
+          "name": "derived_by_rule",
+          "referencePrefix": "derived_by_rule",
+          "description": "derived_by_rule",
+          "keywords": "derived_by_rule",
+          "datasheet": "datasheet_exact",
+          "footprint": "derived_by_rule",
+          "inBom": "derived_by_rule",
+          "onBoard": "derived_by_rule",
+          "rectangles": "derived_by_rule",
+          "overwrite": "user_config"
+        }
+      }
+    },
+    "footprint": {
+      "payload": {
+        "libraryPath": "/home/boltzmann17/Pcb_eda/components/LM2596-TO263/generated/TI_Packages.pretty",
+        "name": "TI_TO263-5_KTT_LM2596",
+        "description": "DDPAK/TO-263-5 generated footprint",
+        "tags": "DDPAK/TO-263-5",
+        "pads": [
+          {
+            "number": "2",
+            "type": "smd",
+            "shape": "rect",
+            "at": {
+              "x": -3.495,
+              "y": 0.0
+            },
+            "size": {
+              "w": 6.99,
+              "h": 8.33
+            },
+            "layers": [
+              "F.Cu",
+              "F.Paste",
+              "F.Mask"
+            ]
+          },
+          {
+            "number": "1",
+            "type": "smd",
+            "shape": "rect",
+            "at": {
+              "x": 6.1,
+              "y": -3.4
+            },
+            "size": {
+              "w": 2.16,
+              "h": 1.07
+            },
+            "layers": [
+              "F.Cu",
+              "F.Paste",
+              "F.Mask"
+            ]
+          },
+          {
+            "number": "2",
+            "type": "smd",
+            "shape": "rect",
+            "at": {
+              "x": 6.1,
+              "y": -1.7
+            },
+            "size": {
+              "w": 2.16,
+              "h": 1.07
+            },
+            "layers": [
+              "F.Cu",
+              "F.Paste",
+              "F.Mask"
+            ]
+          },
+          {
+            "number": "3",
+            "type": "smd",
+            "shape": "rect",
+            "at": {
+              "x": 6.1,
+              "y": 0.0
+            },
+            "size": {
+              "w": 2.16,
+              "h": 1.07
+            },
+            "layers": [
+              "F.Cu",
+              "F.Paste",
+              "F.Mask"
+            ]
+          },
+          {
+            "number": "4",
+            "type": "smd",
+            "shape": "rect",
+            "at": {
+              "x": 6.1,
+              "y": 1.7
+            },
+            "size": {
+              "w": 2.16,
+              "h": 1.07
+            },
+            "layers": [
+              "F.Cu",
+              "F.Paste",
+              "F.Mask"
+            ]
+          },
+          {
+            "number": "5",
+            "type": "smd",
+            "shape": "rect",
+            "at": {
+              "x": 6.1,
+              "y": 3.4
+            },
+            "size": {
+              "w": 2.16,
+              "h": 1.07
+            },
+            "layers": [
+              "F.Cu",
+              "F.Paste",
+              "F.Mask"
+            ]
+          }
+        ],
+        "courtyard": {
+          "x1": -7.24,
+          "y1": -4.415,
+          "x2": 7.43,
+          "y2": 4.415,
+          "width": 0.05
+        },
+        "fabLayer": {
+          "x1": -5.05,
+          "y1": -4.445,
+          "x2": 5.05,
+          "y2": 4.445,
+          "width": 0.1
+        },
+        "silkscreen": {
+          "x1": -5.2,
+          "y1": -4.595,
+          "x2": 5.2,
+          "y2": 4.595,
+          "width": 0.12
+        },
+        "refPosition": {
+          "x": 0.0,
+          "y": -5.415
+        },
+        "valuePosition": {
+          "x": 0.0,
+          "y": 5.415
+        },
+        "overwrite": true
+      },
+      "field_status": {
+        "libraryPath": "user_config",
+        "name": "derived_by_rule",
+        "description": "derived_by_rule",
+        "tags": "derived_by_rule",
+        "pads[].number": "datasheet_exact",
+        "pads[].type": "derived_by_rule",
+        "pads[].shape": "derived_by_rule",
+        "pads[].at": "datasheet_exact",
+        "pads[].size": "datasheet_exact",
+        "pads[].layers": "derived_by_rule",
+        "courtyard": "derived_by_rule",
+        "fabLayer": "derived_by_rule",
+        "silkscreen": "derived_by_rule",
+        "refPosition": "derived_by_rule",
+        "valuePosition": "derived_by_rule",
+        "overwrite": "user_config"
+      },
+      "package_rule": {
+        "id": "GENERIC_EXPLICIT_PADS",
+        "description": "Use an explicit KiCad-compatible pad list from the normalized extraction.",
+        "package_match": {},
+        "footprint_rule": {
+          "generator": "explicit_pads",
+          "coordinate_system": "KiCad footprint top view, positive Y down",
+          "courtyard_clearance_mm": 0.25,
+          "silkscreen_policy": "Derive simple silkscreen/fab/courtyard rectangles unless supplied explicitly."
+        }
+      },
+      "review_status": {
+        "review_file_loaded": false,
+        "confirmed": true,
+        "errors": [],
+        "evidence": []
+      },
+      "ready_for_unreviewed_production": true,
+      "validation_required": []
+    },
+    "registration": {
+      "symbol_library": {
+        "libraryPath": "/home/boltzmann17/Pcb_eda/components/LM2596-TO263/generated/TI_Regulators.kicad_sym",
+        "libraryName": "TI_Regulators",
+        "description": "Custom LM2596S_3_3_NOPB symbols",
+        "scope": "global"
+      },
+      "footprint_library": {
+        "libraryPath": "/home/boltzmann17/Pcb_eda/components/LM2596-TO263/generated/TI_Packages.pretty",
+        "libraryName": "TI_Packages",
+        "description": "Custom LM2596S_3_3_NOPB footprints",
+        "scope": "global"
+      }
+    }
+  },
+  "validation_summary": {
+    "missing_required_fields": [],
+    "needs_validation": [],
+    "can_create_symbols": true,
+    "can_create_footprint_draft": true,
+    "can_create_footprint_without_review": true,
+    "quality": {
+      "score_out_of_10": 9.0,
+      "field_count": 52,
+      "status_counts": {
+        "datasheet_exact": 14,
+        "review_confirmed": 0,
+        "user_config": 4,
+        "derived_by_rule": 34,
+        "needs_validation": 0
+      },
+      "weights": {
+        "datasheet_exact": 1.0,
+        "review_confirmed": 1.0,
+        "user_config": 1.0,
+        "derived_by_rule": 0.85,
+        "needs_validation": 0.25
+      }
+    },
+    "production_gate": {
+      "pass": true,
+      "threshold_score_out_of_10": 8.5,
+      "reasons": []
+    }
+  }
+}

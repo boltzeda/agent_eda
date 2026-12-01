@@ -1,0 +1,49 @@
+{
+  "analysis": "startup transient and steady-window measurements",
+  "simulator": "ngspice 44.2",
+  "input_netlist": "simulation/lm2596_behavioral.cir",
+  "derived_from": "verification/exported.net",
+  "run_command": "ngspice -b -o simulation/ngspice.log simulation/lm2596_behavioral.cir",
+  "model_class": "non-vendor behavioral approximation; not an LM2596 vendor model",
+  "conditions": {
+    "vin_V": 12.0,
+    "load_ohm": 10.0,
+    "transient_startup_s": 0.02,
+    "transient_max_step_s": 2e-7,
+    "measurement_window_s": [0.019, 0.02],
+    "oscillator_hz": 150000,
+    "inductor_H": 6.8e-5,
+    "input_capacitance_F": 4.701e-4,
+    "output_capacitance_F": 2.201e-4,
+    "divider_R1_FB_to_GND_ohm": 1000,
+    "divider_R2_VOUT_to_FB_ohm": 3090
+  },
+  "measurements": {
+    "dc_average_model": {
+      "vout_V": 5.029688,
+      "fb_V": 1.229753,
+      "vin_V": 12.0
+    },
+    "vout_avg_V": 5.021772121,
+    "vout_min_V": 5.013391870,
+    "vout_max_V": 5.029102580,
+    "vout_ripple_pp_mV": 15.710710,
+    "vout_delta_from_5V_mV": 21.772121,
+    "vout_delta_from_5V_percent": 0.435442,
+    "fb_avg_V": 1.227817145,
+    "load_current_avg_A": 0.502177212,
+    "inductor_current_max_A": 0.696925058,
+    "duty_command_avg": 0.438495554,
+    "startup_vout_max_V": 5.068937290,
+    "startup_vout_max_time_s": 0.00471008541
+  },
+  "criterion": "The requested nominal output is 5 V; no tolerance, ripple, or startup acceptance band was specified. Results are reported numerically, not classified as a pass.",
+  "status": "simulation completed for the approximation; exact-part behavior unverified",
+  "limitations": [
+    "The TI exact-part PSpice model retrieval for LM2596T-ADJ/NOPB returned PART_NOT_FOUND.",
+    "U1 is replaced by an ideal PWM switch with proportional feedback; internal LM2596 compensation, current limit, thermal shutdown, dropout/saturation, and nonlinear control behavior are not modeled.",
+    "Diode model parameters are illustrative and are not an exact 1N5822 vendor model.",
+    "L1 and capacitors are ideal with zero DCR/ESR/ESL; CFF is omitted and output-capacitor ESR was not supplied.",
+    "The run does not establish physical stability, tolerance corners, efficiency, thermal behavior, or compliance."
+  ]
+}

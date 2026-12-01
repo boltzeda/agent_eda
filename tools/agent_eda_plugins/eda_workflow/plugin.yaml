@@ -1,0 +1,7 @@
+name: eda_workflow
+version: 1.0.0
+description: BoltzPCB design protocol, project evidence tracking, and generation prerequisites.
+author: BoltzPCB
+kind: standalone
+provides_tools:
+  - eda_workflow

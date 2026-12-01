@@ -1,0 +1,28 @@
+{
+  "manifest_version": 1,
+  "created_at": "2026-11-19T07:56:13.642110+00:00",
+  "component": {
+    "manufacturer": "Texas Instruments",
+    "mpn": "LM2596T-3.3"
+  },
+  "datasheet": {
+    "file_name": "datasheet.pdf",
+    "path": "/home/boltzmann17/Pcb_eda/components/LM2596/datasheet.pdf",
+    "sha256": "2eec90879908cf711b84d4f0c5d534c3cd12c576d25254b7019247435af4ab0f",
+    "size_bytes": 5095029,
+    "page_count": 47,
+    "source_type": "manufacturer",
+    "source_url": "https://www.ti.com/lit/ds/symlink/lm2596.pdf",
+    "pdf_text_identity_check": {
+      "status": "text_match_review_required",
+      "manufacturer_found": true,
+      "mpn_found": true,
+      "meaning": "Text matching is a review aid; the agent must confirm the document identity and source."
+    },
+    "pdf_metadata": {
+      "title": "LM2596 SIMPLE SWITCHER® Power Converter 150-kHz 3-A Step-Down Voltage Regulator  datasheet (Rev. G)",
+      "author": "Texas Instruments, Incorporated [SNVS124,G\n]",
+      "subject": "Data Sheet"
+    }
+  }
+}

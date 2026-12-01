@@ -1,0 +1,137 @@
+{
+  "input_payload": "/home/boltzmann17/Pcb_eda/components/LM2596-TO263/kicad_library_generation/LM2596S-3.3-NOPB_payloads.json",
+  "allow_draft_footprint": false,
+  "payload_validation_summary": {
+    "missing_required_fields": [],
+    "needs_validation": [],
+    "can_create_symbols": true,
+    "can_create_footprint_draft": true,
+    "can_create_footprint_without_review": true,
+    "quality": {
+      "score_out_of_10": 9.0,
+      "field_count": 52,
+      "status_counts": {
+        "datasheet_exact": 14,
+        "review_confirmed": 0,
+        "user_config": 4,
+        "derived_by_rule": 34,
+        "needs_validation": 0
+      },
+      "weights": {
+        "datasheet_exact": 1.0,
+        "review_confirmed": 1.0,
+        "user_config": 1.0,
+        "derived_by_rule": 0.85,
+        "needs_validation": 0.25
+      }
+    },
+    "production_gate": {
+      "pass": true,
+      "threshold_score_out_of_10": 8.5,
+      "reasons": []
+    }
+  },
+  "symbols": {
+    "LM2596": {
+      "tool": "create_symbol",
+      "payload_name": "LM2596S-3.3/NOPB",
+      "result": {
+        "success": true,
+        "library_path": "/home/boltzmann17/Pcb_eda/components/LM2596-TO263/generated/TI_Regulators.kicad_sym",
+        "symbol_name": "LM2596S-3.3/NOPB",
+        "pin_count": 5
+      },
+      "validation": {
+        "success": true,
+        "errors": [],
+        "expected_pin_count": 5,
+        "library_path": "/home/boltzmann17/Pcb_eda/components/LM2596-TO263/generated/TI_Regulators.kicad_sym"
+      },
+      "preview": {
+        "command": [
+          "kicad-cli",
+          "sym",
+          "export",
+          "svg",
+          "/home/boltzmann17/Pcb_eda/components/LM2596-TO263/generated/TI_Regulators.kicad_sym",
+          "--symbol",
+          "LM2596S-3.3/NOPB",
+          "--output",
+          "/home/boltzmann17/Pcb_eda/tools/kicad_library_generator/vendor/extracted/previews/symbols"
+        ],
+        "returncode": 0,
+        "stdout": "Plotting symbol 'LM2596S-3.3/NOPB' unit 1 to '/home/boltzmann17/Pcb_eda/tools/kicad_library_generator/vendor/extracted/previews/symbols/LM2596S-3.3 NOPB_unit1.svg'\n",
+        "stderr": "",
+        "success": true,
+        "expected_output": "/home/boltzmann17/Pcb_eda/tools/kicad_library_generator/vendor/extracted/previews/symbols/LM2596S-3.3 NOPB_unit1.svg",
+        "output_exists": true
+      }
+    }
+  },
+  "footprint": {
+    "tool": "create_footprint",
+    "skipped": false,
+    "result": {
+      "success": true,
+      "path": "/home/boltzmann17/Pcb_eda/components/LM2596-TO263/generated/TI_Packages.pretty/TI_TO263-5_KTT_LM2596.kicad_mod",
+      "name": "TI_TO263-5_KTT_LM2596",
+      "pad_count": 6
+    },
+    "validation": {
+      "success": true,
+      "errors": [],
+      "warnings": [],
+      "expected_pad_count": 6,
+      "found_pad_numbers": [
+        "2",
+        "1",
+        "2",
+        "3",
+        "4",
+        "5"
+      ],
+      "footprint_path": "/home/boltzmann17/Pcb_eda/components/LM2596-TO263/generated/TI_Packages.pretty/TI_TO263-5_KTT_LM2596.kicad_mod",
+      "geometry": {
+        "success": true,
+        "errors": [],
+        "warnings": []
+      }
+    },
+    "preview": {
+      "command": [
+        "kicad-cli",
+        "fp",
+        "export",
+        "svg",
+        "/home/boltzmann17/Pcb_eda/components/LM2596-TO263/generated/TI_Packages.pretty",
+        "--footprint",
+        "TI_TO263-5_KTT_LM2596",
+        "--output",
+        "/home/boltzmann17/Pcb_eda/tools/kicad_library_generator/vendor/extracted/previews/footprints",
+        "--layers",
+        "F.Cu,F.Paste,F.Mask,F.SilkS,F.Fab,F.CrtYd"
+      ],
+      "returncode": 0,
+      "stdout": "Plotting footprint 'TI_TO263-5_KTT_LM2596' to '/home/boltzmann17/Pcb_eda/tools/kicad_library_generator/vendor/extracted/previews/footprints/TI_TO263-5_KTT_LM2596.svg'\nPlotted to '/home/boltzmann17/Pcb_eda/tools/kicad_library_generator/vendor/extracted/previews/footprints/TI_TO263-5_KTT_LM2596.svg'.\nDone.\n",
+      "stderr": "",
+      "success": true,
+      "expected_output": "/home/boltzmann17/Pcb_eda/tools/kicad_library_generator/vendor/extracted/previews/footprints/TI_TO263-5_KTT_LM2596.svg",
+      "output_exists": true
+    },
+    "validation_required": []
+  },
+  "validation_summary": {
+    "symbols_generated": true,
+    "footprint_generated": true,
+    "footprint_file_validates": true,
+    "ready_for_production_without_review": true,
+    "remaining_review_items": [],
+    "confidence_score_out_of_10": 9.0,
+    "production_gate": {
+      "pass": true,
+      "reasons": [],
+      "payload_gate_pass": true,
+      "generation_gate_pass": true
+    }
+  }
+}

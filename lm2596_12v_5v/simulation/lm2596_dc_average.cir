@@ -1,0 +1,21 @@
+* LM2596 output-stage DC operating-point approximation
+* Derived from KiCad netlist node map. U1 is replaced with an ideal
+* averaged buck voltage source controlled by the same simplified FB law.
+* This average model is only for DC output/FB sanity; not a vendor IC model.
+VIN VIN 0 DC 12
+C1 VIN 0 470u
+C2 VIN 0 100n
+.func limit(x,a,b) {min(max(x,a),b)}
+BAVG SW 0 V=v(VIN)*limit(0.416667+10*(1.23-v(FB)),0,0.95)
+L1 SW VOUT 68u
+C3 VOUT 0 220u
+C4 VOUT 0 100n
+R1 FB 0 1k
+R2 VOUT FB 3.09k
+R3 VOUT 0 10
+.control
+op
+print v(VIN) v(SW) v(VOUT) v(FB)
+quit
+.endc
+.end

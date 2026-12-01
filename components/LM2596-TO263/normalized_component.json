@@ -1,0 +1,44 @@
+{
+  "schema_version": "1.0",
+  "component": {
+    "manufacturer": "Texas Instruments",
+    "mpn": "LM2596S-3.3/NOPB",
+    "pin_count": 5,
+    "family": "LM2596",
+    "description": "3.3 V, 3 A step-down switching regulator",
+    "evidence": {"pages": [1, 4, 47], "excerpt": "Datasheet identifies the 3.3-V version and orderable LM2596SX-3.3/NOPB in DDPAK/TO-263, KTT, 5-pin package."}
+  },
+  "datasheet": {
+    "file_name": "datasheet.pdf",
+    "sha256": "2eec90879908cf711b84d4f0c5d534c3cd12c576d25254b7019247435af4ab0f",
+    "source_type": "manufacturer",
+    "source_url": "https://www.ti.com/lit/ds/symlink/lm2596.pdf",
+    "revision": "G",
+    "document_date": "March 2023"
+  },
+  "pins": [
+    {"number":"1","name":"VIN","description":"Positive input supply","electrical_type":"power_input","evidence":{"pages":[4],"excerpt":"Pin 1 is VIN, positive input supply."}},
+    {"number":"2","name":"Output","description":"Internal switching output; package tab is electrically connected to this pin","electrical_type":"power_output","evidence":{"pages":[4],"excerpt":"Pin 2 is Output; switching node."}},
+    {"number":"3","name":"GND","description":"Circuit ground","electrical_type":"power_input","evidence":{"pages":[4],"excerpt":"Pin 3 is Ground."}},
+    {"number":"4","name":"Feedback","description":"Senses regulated output voltage","electrical_type":"input","evidence":{"pages":[4],"excerpt":"Pin 4 is Feedback."}},
+    {"number":"5","name":"ON/OFF","description":"Logic shutdown input","electrical_type":"input","evidence":{"pages":[4],"excerpt":"Pin 5 is ON/OFF."}}
+  ],
+  "package": {
+    "name":"DDPAK/TO-263-5",
+    "package_code":"KTT",
+    "body_dimensions_mm":{"length":10.10,"width":8.89,"height":4.57},
+    "land_pattern": {
+      "pads":[
+        {"number":"2","shape":"rectangular","x_mm":-3.495,"y_mm":0,"width_mm":6.99,"height_mm":8.33,"drill_diameter_mm":null,"plated":null},
+        {"number":"1","shape":"rectangular","x_mm":6.1,"y_mm":-3.4,"width_mm":2.16,"height_mm":1.07,"drill_diameter_mm":null,"plated":null},
+        {"number":"2","shape":"rectangular","x_mm":6.1,"y_mm":-1.7,"width_mm":2.16,"height_mm":1.07,"drill_diameter_mm":null,"plated":null},
+        {"number":"3","shape":"rectangular","x_mm":6.1,"y_mm":0,"width_mm":2.16,"height_mm":1.07,"drill_diameter_mm":null,"plated":null},
+        {"number":"4","shape":"rectangular","x_mm":6.1,"y_mm":1.7,"width_mm":2.16,"height_mm":1.07,"drill_diameter_mm":null,"plated":null},
+        {"number":"5","shape":"rectangular","x_mm":6.1,"y_mm":3.4,"width_mm":2.16,"height_mm":1.07,"drill_diameter_mm":null,"plated":null}
+      ],
+      "evidence":{"pages":[45],"excerpt":"TI KTT0005B land-pattern recommendation: 0.275 in [6.99 mm] tab land width, 0.328 in [8.33 mm] tab land height, 5x 0.085 in [2.16 mm] lead-pad length, 5x 0.042 in [1.07 mm] width, 4x 0.067 in [1.7 mm] spacing; overall shown as 0.5581 in [14.17 mm]."}
+    },
+    "evidence":{"pages":[1,45],"excerpt":"KTT DDPAK/TO-263 5-pin; nominal body 10.10 mm x 8.89 mm; package drawing KTT0005B."}
+  },
+  "review":{"unresolved_items":[],"notes":["Package tab is mapped to pin 2 (Output), per TI pin configuration and package drawing."]}
+}

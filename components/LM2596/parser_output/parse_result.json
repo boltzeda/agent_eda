@@ -1,0 +1,21 @@
+{
+  "success": true,
+  "backend": "pipeline",
+  "component": {
+    "manufacturer": "Texas Instruments",
+    "mpn": "LM2596T-3.3"
+  },
+  "datasheet_sha256": "2eec90879908cf711b84d4f0c5d534c3cd12c576d25254b7019247435af4ab0f",
+  "output_dir": "/home/boltzmann17/Pcb_eda/components/LM2596/parser_output",
+  "artifacts": {
+    "markdown_files": [
+      "/home/boltzmann17/Pcb_eda/components/LM2596/parser_output/datasheet/auto/datasheet.md"
+    ],
+    "content_list_files": [
+      "/home/boltzmann17/Pcb_eda/components/LM2596/parser_output/datasheet/auto/datasheet_content_list.json",
+      "/home/boltzmann17/Pcb_eda/components/LM2596/parser_output/datasheet/auto/datasheet_content_list_v2.json"
+    ]
+  },
+  "agent_action": "Interpret the extracted tables and page evidence; write normalized_component.json, then run the schema validator.",
+  "result_path": "/home/boltzmann17/Pcb_eda/components/LM2596/parser_output/parse_result.json"
+}

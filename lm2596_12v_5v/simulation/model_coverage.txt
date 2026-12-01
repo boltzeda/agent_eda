@@ -1,0 +1,28 @@
+Model coverage and pin mapping
+
+Selected device: U1 — TI LM2596T-ADJ/NOPB
+Official TI model acquisition: status=unavailable; reason_code=PART_NOT_FOUND; requested format=PSpice; no files downloaded. No family or other variant model was substituted.
+
+Schematic-to-simulation pin/net mapping:
+- U1.1 VIN -> VIN source, C1/C2 positive nodes
+- U1.2 OUT/SW -> switch node SW, D1 cathode, L1 input
+- U1.3 GND -> GND
+- U1.4 FB -> divider midpoint FB
+- U1.5 ON/OFF -> GND (enabled)
+- D1.1 K -> SW; D1.2 A -> GND; represented by illustrative diode model DSCH, not exact 1N5822 data
+- L1.1 -> SW; L1.2 -> VOUT; ideal 68 uH
+- C1 470 uF and C2 100 nF from VIN to GND; ideal
+- C3 220 uF and C4 100 nF from VOUT to GND; ideal
+- R1 1 kOhm from FB to GND; R2 3.09 kOhm from VOUT to FB
+- R3 10 Ohm from VOUT to GND
+
+Simulation-only U1 replacement:
+- 150 kHz sawtooth/PWM source and voltage-controlled ideal switch between VIN and SW
+- Proportional feedback law targets 1.23 V at FB, with a 10 ms duty ceiling ramp for startup
+- A separate DC average-source model checks only the feedback-setpoint operating point; it replaces the switch/diode stage with an ideal averaged source and is not a separate exact-device check.
+- No representation of TI's internal compensation, oscillator variation, current limit, thermal shutdown, dropout behavior, package parasitics, or guaranteed electrical limits
+
+Official evidence: TI LM2596 Rev. G datasheet SNVS124G gives a nominal 150 kHz switching frequency, VREF=1.23 V, and VOUT=VREF*(1+R2/R1); TI's part page identifies LM2596T-ADJ/NOPB. The design uses those published nominal quantities only to configure the behavioral approximation; this is not an exact-part simulation model.
+
+Simulation interpretation:
+The output stage and feedback network in the SPICE circuit retain the schematic's values and connectivity. Controller, switch, diode, ESR/DCR, and startup behavior are approximations. The numeric transient results demonstrate behavior of this stated abstraction only; they are not vendor-model or exact-device validation.

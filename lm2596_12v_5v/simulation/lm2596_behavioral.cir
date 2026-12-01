@@ -1,0 +1,43 @@
+* LM2596 12 V -> 5 V buck: non-vendor behavioral approximation
+* Topology/node map derived from lm2596_12v_5v/verification/exported.net
+* U1 pins: 1 VIN; 2 SW; 3 GND; 4 FB; 5 ON/OFF (ground/enabled)
+* R1 1k: FB-GND; R2 3.09k: VOUT-FB
+* U1 abstracted as ideal PWM switch + proportional feedback controller.
+* TI typical oscillator frequency 150 kHz; this model does not model real loop compensation.
+* Simulation-only assumptions: ideal passives/zero ESR/DCR, switch Ron=50mOhm,
+* illustrative diode model; no current limit, thermal behavior, parasitics or CFF.
+* Do not interpret as an exact-part LM2596 model or stability validation.
+
+VIN VIN 0 DC 12
+C1 VIN 0 470u IC=0
+C2 VIN 0 100n IC=0
+S_U1 VIN SW GATE 0 SWMOD
+D1 0 SW DSCH
+L1 SW VOUT 68u IC=0
+C3 VOUT 0 220u IC=0
+C4 VOUT 0 100n IC=0
+R1 FB 0 1k
+R2 VOUT FB 3.09k
+R3 VOUT 0 10
+
+* 150 kHz sawtooth and simplified feedback control (not TI internal circuitry)
+VTRI RAMP 0 PULSE(0 1 0 6.6u 1n 65n 6.666667u)
+.func limit(x,a,b) {min(max(x,a),b)}
+BCTRL D_CMD 0 V=limit(0.416667+10*(1.23-v(FB)),0,min(0.95,time/10m))
+BGATE GATE 0 V=5*(v(RAMP)<v(D_CMD))
+.model SWMOD SW(Ron=0.05 Roff=10Meg Vt=2.5 Vh=0.1)
+.model DSCH D(Is=1u N=1 Rs=0.02)
+
+.control
+set noaskquit
+set filetype=ascii
+tran 0.2u 20m 0 0.2u uic
+meas tran VOUT_AVG AVG v(VOUT) FROM=19m TO=20m
+meas tran VOUT_MIN MIN v(VOUT) FROM=19m TO=20m
+meas tran VOUT_MAX MAX v(VOUT) FROM=19m TO=20m
+meas tran FB_AVG AVG v(FB) FROM=19m TO=20m
+meas tran IL_MAX MAX i(L1) FROM=19m TO=20m
+wrdata simulation/transient.dat v(VOUT) v(FB) i(L1) v(D_CMD)
+quit
+.endc
+.end

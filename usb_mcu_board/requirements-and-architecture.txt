@@ -1,0 +1,38 @@
+USB-C-powered RP2040-class 3.3 V microcontroller board
+
+User-selected requirements
+- MCU/programming ecosystem: RP2040 / SWD USB ecosystem.
+- Environment/form factor: compact board, ordinary indoor ambient measurement.
+- Deliverables requested: schematic, BOM, two-layer PCB.
+- Required features: USB-C power, 3.3 V MCU, I2C temperature sensor, programming connector, reset button, status LED.
+
+Engineering interpretation and provisional choices
+- Assume USB-C is a 5 V sink; no USB Power Delivery negotiation.
+- Treat “programming connector” as the RP2040 SWD debug header; USB data may also be broken out to the receptacle if the chosen implementation requires it.
+- Temperature sensor is an on-board digital I2C device for ambient-temperature sensing; its exact MPN/address/package awaits primary-source review.
+- Board size, copper weight, fabrication clearances, USB-C mechanical variant, and intended maximum USB load are not specified; do not treat defaults as user requirements.
+- No firmware behavior for LED or temperature polling was specified.
+
+Functional blocks (architecture only; pin mapping pending exact-part evidence)
+1. USB-C receptacle: VBUS, GND, D+/D-, CC1/CC2; sink advertisement resistors on CC; ESD strategy for connector-exposed lines.
+2. Power: protected USB 5 V to 3.3 V regulation; local bypassing at MCU, flash, sensor; test points on 5 V and 3.3 V.
+3. MCU minimum system: RP2040-family controller, external QSPI flash, 12 MHz crystal, required decoupling, RUN/reset pull-up and button, BOOTSEL button, SWDIO/SWCLK/GND/3V3 programming header; check all pins/straps from official documentation.
+4. Sensor: 3.3 V I2C temperature sensor, SDA/SCL pullups, local decoupling, address strap as needed.
+5. Status LED: MCU GPIO through series resistor to LED and rail/ground as appropriate.
+
+Connectivity intent
+- USB_VBUS -> protection -> +5V_USB -> 3V3 regulator -> +3V3.
+- USB-C GND, regulator return, MCU, sensor, and SWD ground share GND (no isolation).
+- USB-C CC1 and CC2 have independent sink pull-downs.
+- MCU I2C SDA/SCL -> sensor SDA/SCL; pullups to +3V3.
+- MCU GPIO -> LED series resistor -> indicator LED.
+- SWD connector exposes SWDIO, SWCLK, GND, and target +3V3 reference.
+- MCU RUN has defined default state and reset-button assertion; BOOTSEL/flash control per exact RP2040 application circuit.
+- Every MCU power pin gets required decoupling; unused GPIO handling and NC pins per datasheet.
+
+Pending evidence before native generation
+- Select exact orderable RP2040-family MCU and package, exact flash, exact sensor and regulator.
+- Verify official pin mappings, reference circuits, package geometry, symbols and footprints.
+- Confirm USB-C receptacle mechanics and board dimensions/clearances before PCB placement.
+- Schematic/ERC and simulation must be checked from the actual generated circuit; digital MCU behavior may require datasheet operating-envelope validation rather than SPICE.
+- Two-layer PCB remains unrouted until placement review and explicit routing approval.

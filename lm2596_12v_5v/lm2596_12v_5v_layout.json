@@ -1,0 +1,138 @@
+{
+  "project": "lm2596_12v_5v",
+  "schema_version": 1,
+  "sheets": {
+    "lm2596_buck": {
+      "algorithm": "professional",
+      "attempts": 1,
+      "circuit": "lm2596_buck",
+      "config": {
+        "algorithm": "professional",
+        "expansion_factor": 1.25,
+        "grid_size": 2.54,
+        "group_spacing": 12.7,
+        "max_retries": 4,
+        "max_sheet_size": "A1",
+        "max_signal_fanout": 12,
+        "min_spacing": 5.08,
+        "quality_threshold": 85.0,
+        "route_wires": true,
+        "target_utilization": 0.65,
+        "wire_bend_penalty": 5.0,
+        "wire_clearance": 1.27,
+        "wire_crossing_penalty": 25.0,
+        "wire_grid_size": 1.27
+      },
+      "metrics": {
+        "clearance_violations": 0,
+        "estimated_wire_length": 3154.68,
+        "item_count": 14,
+        "legal": true,
+        "overflow_count": 0,
+        "overlap_area": 0.0,
+        "overlap_count": 0,
+        "score": 98.19,
+        "utilization": 0.2664
+      },
+      "positions": {
+        "#FLG01_U1": {
+          "x": 104.14,
+          "y": 33.02
+        },
+        "#FLG02_U1": {
+          "x": 205.74,
+          "y": 71.12
+        },
+        "C1_U1": {
+          "x": 119.38,
+          "y": 40.64
+        },
+        "C2_U1": {
+          "x": 134.62,
+          "y": 40.64
+        },
+        "C3_U1": {
+          "x": 251.46,
+          "y": 40.64
+        },
+        "C4_U1": {
+          "x": 266.7,
+          "y": 40.64
+        },
+        "D1_U1": {
+          "x": 205.74,
+          "y": 27.94
+        },
+        "J1_U1": {
+          "x": 162.56,
+          "y": 27.94
+        },
+        "J2_U1": {
+          "x": 162.56,
+          "y": 63.5
+        },
+        "L1_U1": {
+          "x": 73.66,
+          "y": 38.1
+        },
+        "R1_U1": {
+          "x": 236.22,
+          "y": 40.64
+        },
+        "R2_U1": {
+          "x": 88.9,
+          "y": 38.1
+        },
+        "R3_U1": {
+          "x": 190.5,
+          "y": 76.2
+        },
+        "U1_U1": {
+          "x": 38.1,
+          "y": 43.18
+        }
+      },
+      "rendered_validation": {
+        "clearance_pairs": [],
+        "clearance_violation_count": 0,
+        "final_power_text_count": 12,
+        "final_power_text_envelope_failures": [],
+        "final_power_text_valid": true,
+        "item_count": 26,
+        "legal": true,
+        "overflow_count": 0,
+        "overflow_items": [],
+        "overlap_count": 0,
+        "overlap_pairs": [],
+        "score": 98.19,
+        "threshold_met": true
+      },
+      "routing": {
+        "bend_count": 26,
+        "bends_per_wire": 0.51,
+        "candidate_net_count": 4,
+        "crossing_count": 4,
+        "crossings_per_wire": 0.078,
+        "enabled": true,
+        "junction_count": 8,
+        "legal": true,
+        "obstacle_violation_count": 0,
+        "path_count": 25,
+        "routed_net_count": 4,
+        "score": 95.88,
+        "threshold_met": true,
+        "unrouted_net_count": 0,
+        "unrouted_nets": [],
+        "wire_count": 51,
+        "wire_length": 844.55
+      },
+      "sheet": "A4",
+      "sheet_dimensions": [
+        297.0,
+        210.0
+      ],
+      "spacing": 5.08,
+      "threshold_met": true
+    }
+  }
+}

@@ -1,0 +1,58 @@
+{
+  "version": 1,
+  "project_dir": "/home/boltzmann17/Pcb_eda/usb_mcu_board",
+  "deliverable": "pcb",
+  "stages": {
+    "requirements": {
+      "status": "complete",
+      "note": "Requirements recorded in requirements-and-architecture.txt. User selected RP2040/SWD ecosystem and compact indoor ambient use. USB-C 5 V sink, shared ground, ambient I2C sensor, reset/BOOTSEL, status LED, and programming connector are architecture-level requirements. Exact MPNs, pin assignments, board dimensions and manufacturing rules remain to be sourced or explicitly assumed.",
+      "artifacts": [
+        {
+          "path": "/home/boltzmann17/Pcb_eda/usb_mcu_board/requirements-and-architecture.txt",
+          "sha256": "03ccfbc67a079e2e4781b0bff9d743f82affae552fc1572394683c335af3801c"
+        }
+      ]
+    },
+    "blocks": {
+      "status": "complete",
+      "note": "Architecture block and intended interconnect recorded in requirements-and-architecture.txt. Exact part variants and datasheet-driven pins are deliberately unresolved until sourced. No pin-level schematic is authorized as reviewed yet.",
+      "artifacts": [
+        {
+          "path": "/home/boltzmann17/Pcb_eda/usb_mcu_board/requirements-and-architecture.txt",
+          "sha256": "03ccfbc67a079e2e4781b0bff9d743f82affae552fc1572394683c335af3801c"
+        }
+      ]
+    }
+  },
+  "history": [
+    {
+      "action": "complete",
+      "stage": "requirements",
+      "record": {
+        "status": "complete",
+        "note": "Requirements recorded in requirements-and-architecture.txt. User selected RP2040/SWD ecosystem and compact indoor ambient use. USB-C 5 V sink, shared ground, ambient I2C sensor, reset/BOOTSEL, status LED, and programming connector are architecture-level requirements. Exact MPNs, pin assignments, board dimensions and manufacturing rules remain to be sourced or explicitly assumed.",
+        "artifacts": [
+          {
+            "path": "/home/boltzmann17/Pcb_eda/usb_mcu_board/requirements-and-architecture.txt",
+            "sha256": "03ccfbc67a079e2e4781b0bff9d743f82affae552fc1572394683c335af3801c"
+          }
+        ]
+      }
+    },
+    {
+      "action": "complete",
+      "stage": "blocks",
+      "record": {
+        "status": "complete",
+        "note": "Architecture block and intended interconnect recorded in requirements-and-architecture.txt. Exact part variants and datasheet-driven pins are deliberately unresolved until sourced. No pin-level schematic is authorized as reviewed yet.",
+        "artifacts": [
+          {
+            "path": "/home/boltzmann17/Pcb_eda/usb_mcu_board/requirements-and-architecture.txt",
+            "sha256": "03ccfbc67a079e2e4781b0bff9d743f82affae552fc1572394683c335af3801c"
+          }
+        ]
+      }
+    }
+  ],
+  "routing_approval": null
+}

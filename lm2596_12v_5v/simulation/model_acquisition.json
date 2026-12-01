@@ -1,0 +1,15 @@
+{
+  "status": "unavailable",
+  "part_number": "LM2596T-ADJ/NOPB",
+  "asset_type": "pspice",
+  "reason_code": "PART_NOT_FOUND",
+  "reason": "TI did not return the requested resource.",
+  "source_url": "https://www.ti.com/product/LM2596T-ADJ/NOPB",
+  "download_url": null,
+  "files": [],
+  "sha256": {},
+  "model_resources": [],
+  "exact_part_model_found": false,
+  "series_model_count": 0,
+  "resource_errors": []
+}
