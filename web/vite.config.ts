@@ -22,7 +22,10 @@ import { fileURLToPath } from "node:url";
 
 const configDir: string = fileURLToPath(new URL(".", import.meta.url));
 
-const BACKEND = process.env.HERMES_DASHBOARD_URL ?? "http://127.0.0.1:9119";
+const BACKEND =
+  process.env.AGENT_EDA_DASHBOARD_URL ??
+  process.env.HERMES_DASHBOARD_URL ??
+  "http://127.0.0.1:9119";
 
 /**
  * In production the Python `hermes dashboard` server injects a one-shot
@@ -42,7 +45,7 @@ function hermesDevToken(): Plugin {
     /window\.__HERMES_INITIAL_PROFILE__\s*=\s*("(?:\\.|[^"\\])*")/;
 
   return {
-    name: "hermes:dev-session-token",
+    name: "agent-eda:dev-session-token",
     apply: "serve",
     async transformIndexHtml() {
       try {
@@ -51,8 +54,8 @@ function hermesDevToken(): Plugin {
         const match = html.match(TOKEN_RE);
         if (!match) {
           console.warn(
-            `[hermes] Could not find session token in ${BACKEND} — ` +
-              `is \`hermes dashboard\` running? /api calls will 401.`,
+            `[agent-eda] Could not find session token in ${BACKEND} — ` +
+              `is \`eda dashboard\` running? /api calls will 401.`,
           );
           return;
         }
@@ -72,8 +75,8 @@ function hermesDevToken(): Plugin {
         ];
       } catch (err) {
         console.warn(
-          `[hermes] Dashboard at ${BACKEND} unreachable — ` +
-            `start it with \`hermes dashboard\` or set HERMES_DASHBOARD_URL. ` +
+          `[agent-eda] Dashboard at ${BACKEND} unreachable — ` +
+            `start it with \`eda dashboard\` or set AGENT_EDA_DASHBOARD_URL. ` +
             `(${(err as Error).message})`,
         );
       }

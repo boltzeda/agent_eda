@@ -47,7 +47,7 @@ that approval. The plugin checks this flag and refuses routing otherwise.
 - Python packages are installed into this tool's private environment.
 
 The workflow detects KiCad on Linux, Windows, and macOS; it does not install KiCad.
-From the `Pcb_eda` repository root, set up this tool with:
+From the Agent-EDA repository root, set up this tool with:
 
 ```bash
 python tools/setup_tool_environments.py --tool pcb_workflow

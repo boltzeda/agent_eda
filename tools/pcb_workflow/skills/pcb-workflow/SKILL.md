@@ -19,7 +19,7 @@ Use this skill when the user requests PCB placement or routing from a KiCad
 
 ### 1. Locate the project and inspect its engineering guidance
 
-The installed checkout is `/home/boltzmann17/Pcb_eda`; its workflow package is
+The installed checkout is the Agent-EDA repository; its workflow package is
 `tools/pcb_workflow/`. On another installation, locate the active checkout
 containing `tools/pcb_workflow/README.md`. Resolve the `pcb_workflow/` README
 paths below relative to that checkout's `tools/` directory.
@@ -66,7 +66,7 @@ Apply only guidance relevant to this board and distinguish sourced requirements
 from engineering recommendations.
 
 Use the tool's private environment for every stage command. Select a Python
-version compatible with the host KiCad `pcbnew` binding. From the `Pcb_eda`
+version compatible with the host KiCad `pcbnew` binding. From the Agent-EDA
 repository root, create the environment with:
 
 ```bash
