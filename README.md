@@ -180,6 +180,9 @@ qualification checks, and then publish a tested Agent-EDA commit.
 `source ./activate` (PowerShell: `. .\activate.ps1`), or add the installer's
 bin directory to PATH and open a new terminal.
 
+If Windows setup succeeded but `eda` is still not found in PowerShell, run
+`$env:Path += ";$env:LOCALAPPDATA\agent-eda\bin"` to update the current session's PATH.
+
 **Setup appears stuck.** The first setup provisions Python, Node, pnpm, and
 tool environments. Allow several minutes and rerun the setup command if it was
 interrupted.
