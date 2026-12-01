@@ -11,7 +11,7 @@
 export const chatBitsEn = {
   chatBits: {
     branding: {
-      tagFull: 'Nous Research · Messenger of the Digital Gods',
+      tagFull: 'BoltzPCB · Electronics Design Intelligence',
       tagMid: 'Messenger of the Digital Gods',
       scanningSkills: 'scanning skills',
       moreCategories: (count: number) => `(and ${count} more categories…)`,

@@ -1447,7 +1447,7 @@ def _start_chat_background_prefetch() -> None:
 
 
 def _first_run_setup_guard(args) -> None:
-    """No provider configured: offer `hermes setup` (TTY) or exit 1 with guidance."""
+    """No provider configured: offer `eda setup` (TTY) or exit 1 with guidance."""
     print()
     print(
         "It looks like Agent-EDA isn't configured yet -- no API keys or providers found."
@@ -1475,7 +1475,7 @@ def _first_run_setup_guard(args) -> None:
         cmd_setup(args)
         return
     print()
-    print("You can run 'hermes setup' at any time to configure.")
+    print("You can run 'eda setup' at any time to configure.")
     sys.exit(1)
 
 
@@ -2875,6 +2875,9 @@ def _try_fast_chat_launch() -> bool:
     argv = sys.argv[1:]
     if "-h" in argv or "--help" in argv:
         return False
+    # ``eda --status`` is a management command, not an interactive chat launch.
+    if "--status" in argv:
+        return False
     # Container routing must win: NixOS container mode forwards EVERY invocation.
     try:
         from hermes_cli.config import get_container_exec_info
@@ -3301,6 +3304,15 @@ def main():
 
     args = _parse_cli_args(parser, subparsers, sys.argv[1:])
     _enable_cpu_profile(args)
+
+    # Keep the historical top-level spelling working for scripts and users while
+    # retaining ``eda status`` as the canonical subcommand.  The status handler
+    # expects the flags supplied by the status parser, so provide its defaults.
+    if getattr(args, "status", False) and args.command is None:
+        args.command = "status"
+        args.full = False
+        args.deep = False
+        args.func = cmd_status
 
     if args.version:
         cmd_version(args)

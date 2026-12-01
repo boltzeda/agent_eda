@@ -84,12 +84,12 @@ eda
 The source installer delegates Python 3.14, Node.js, npm, pnpm, ripgrep, FFmpeg,
 and Python dependencies to PM. If Git is absent, it stages the verified Git
 for Windows archive in Hermes' tool store. It does not replace your system Git.
-See [installation methods](https://hermes-agent.nousresearch.com/docs/getting-started/installation)
+See the Agent-EDA installer scripts in `scripts/` for the supported installation methods.
 for the separate MSIX/App Installer package and its update ownership.
 
 > **Android / Termux:** A signed APT repository is available for aarch64 devices, with a `stable` channel (tagged releases) and a prerelease `canary` channel. The package includes Python, Node.js, and the TUI. Use the [Termux guide](https://hermes-agent.nousresearch.com/docs/getting-started/termux), not the desktop/server installer script.
 >
-> **Windows:** Native Windows is fully supported — the PowerShell one-liner above installs everything. If you'd rather use WSL2, the Linux command works there too. Native Windows install lives under `%LOCALAPPDATA%\hermes`; WSL2 installs under `~/.hermes` as on Linux.
+> **Windows:** Native Windows is fully supported — the PowerShell one-liner above installs everything. If you'd rather use WSL2, the Linux command works there too. Native Windows state lives under `%LOCALAPPDATA%\agent-eda`; WSL2 state lives under `~/.agent_eda`.
 
 After installation:
 
@@ -97,6 +97,23 @@ After installation:
 source ~/.bashrc    # reload shell (or: source ~/.zshrc)
 eda                 # start chatting!
 ```
+
+### EDA tool environments
+
+The KiCad, datasheet, model-acquisition, and PCB tools are independent and
+each has its own environment under `tools/tool_environments/`. Their tracked
+`requirements.txt` manifests are part of this repository; setup recreates the
+environments on a new machine (Python 3.12+ is used by default because the
+schematic generator depends on `circuit-synth`):
+
+```bash
+python3 tools/setup_tool_environments.py
+```
+
+Use `--tool NAME` to prepare one tool, and `--recreate` when intentionally
+rebuilding that tool. Generated `.venv` directories are machine-local and are
+not committed. `eda status` and the compatible shorthand `eda --status` show
+the active runtime/provider state.
 
 ### Troubleshooting
 

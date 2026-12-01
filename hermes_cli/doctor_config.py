@@ -181,7 +181,7 @@ def _check_env_file(should_fix: bool, f: Finding) -> None:
         except UnicodeDecodeError:
             content = env_path.read_text(encoding="latin-1")
         if not check_bool(_has_provider_env_config(content), "API key or custom endpoint configured", f"No API key found in {_DHH}/.env"):
-            f.issues.append("Run 'hermes setup' to configure API keys")
+            f.issues.append("Run 'eda setup' to configure API keys")
     elif (PROJECT_ROOT / '.env').exists():  # project root as fallback
         check_ok(".env file exists (in project directory)")
     else:
@@ -193,11 +193,11 @@ def _check_env_file(should_fix: bool, f: Finding) -> None:
             with warn_on_error(""):
                 os.chmod(str(env_path), 0o600)
             check_ok(f"Created empty {_DHH}/.env")
-            check_info("Run 'hermes setup' to configure API keys")
+            check_info("Run 'eda setup' to configure API keys")
             f.fixed += 1
         else:
-            check_info("Run 'hermes setup' to create one")
-            f.issues.append("Run 'hermes setup' to create .env")
+            check_info("Run 'eda setup' to create one")
+            f.issues.append("Run 'eda setup' to create .env")
 
 
 def _known_provider_ids(cfg: dict) -> tuple[set, list, object, object, object]:

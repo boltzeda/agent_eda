@@ -118,8 +118,9 @@ def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--tool", choices=TOOL_NAMES, help="set up one tool; default sets up all 12")
     parser.add_argument(
-        "--python", default="3.11",
-        help="Python version for newly created environments (default: 3.11 for broad wheel compatibility)",
+        "--python", default="3.12",
+        help=("Python version for newly created environments (default: 3.12; "
+               "required by the KiCad schematic generator's circuit-synth dependency)"),
     )
     parser.add_argument("--pcb-python", help="Python executable matching the host KiCad pcbnew binding")
     parser.add_argument("--recreate", action="store_true", help="rebuild one tool environment from scratch")
