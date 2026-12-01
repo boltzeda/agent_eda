@@ -62,8 +62,7 @@ Use any supported model provider, including OpenAI, Anthropic, OpenRouter, local
 ```bash
 git clone https://github.com/boltzeda/agent_eda.git
 cd agent_eda
-python3 setup.py
-export PATH="$PWD/bin:$PATH"
+source ./activate
 eda model
 eda
 ```
@@ -77,9 +76,7 @@ Run this in PowerShell:
 ```powershell
 git clone https://github.com/boltzeda/agent_eda.git
 cd agent_eda
-py -3 setup.py
-$b=(Resolve-Path .\bin).Path
-$env:Path="$b;$env:Path"
+. .\activate.ps1
 eda model
 eda
 ```
