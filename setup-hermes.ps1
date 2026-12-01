@@ -115,6 +115,23 @@ if ($LASTEXITCODE -ne 0) { throw 'Agent-EDA tool-environment setup failed' }
 
 if ($RuntimeOnly) { exit 0 }
 
+# Publish the launcher and persist its directory in the Windows User PATH.
+# Running this script as a child cannot update a parent PowerShell process, but
+# new terminals will inherit the registry-backed User PATH. The activation
+# script remains available for the current shell.
+$binDir = Join-Path $agentEdaHome 'bin'
+New-Item -ItemType Directory -Force -Path $binDir | Out-Null
+& $bootPy.Trim() -I -X utf8 (Join-Path $repo 'hermes_cli/_launchers.py') $binDir
+if ($LASTEXITCODE -ne 0) { throw 'Agent-EDA launcher publication failed' }
+$userPath = [Environment]::GetEnvironmentVariable('Path', 'User')
+$pathEntries = @($userPath -split ';' | Where-Object { $_ })
+if ($pathEntries -notcontains $binDir) {
+    [Environment]::SetEnvironmentVariable('Path', (($pathEntries + $binDir) -join ';'), 'User')
+    Write-Host "Added $binDir to the Windows User PATH" -ForegroundColor Green
+} else {
+    Write-Host "$binDir is already on the Windows User PATH" -ForegroundColor Green
+}
+
 # ---------------------------------------------------------------------------
 # Environment file
 # ---------------------------------------------------------------------------

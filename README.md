@@ -49,6 +49,18 @@ eda model
 eda
 ```
 
+For permanent use in new terminals, run the full setup once instead of only
+sourcing activation:
+
+```bash
+bash ./setup-hermes.sh
+source ~/.bashrc   # or: source ~/.zshrc
+```
+
+Setup publishes `eda` to `~/.local/bin` and registers that directory in the
+shell startup file. The activation script remains useful when selecting this
+checkout explicitly.
+
 ### Windows PowerShell
 
 ```powershell
@@ -58,6 +70,16 @@ Set-Location agent_eda
 eda model
 eda
 ```
+
+For permanent use in new PowerShell terminals, run the setup script once:
+
+```powershell
+powershell -NoProfile -ExecutionPolicy Bypass -File .\setup-hermes.ps1
+```
+
+It publishes the launcher under `%LOCALAPPDATA%\agent-eda\bin` and registers
+that directory in the Windows User PATH. Open a new terminal afterward; the
+activation script remains useful for the current checkout.
 
 If using Command Prompt, run the PowerShell installer from the checkout and
 refresh the terminal after it completes:
