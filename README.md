@@ -128,7 +128,7 @@ not type `eda /update`.
 
 ## Updates
 
-The direct fork is updated from the Agent-EDA repository:
+Agent-EDA is updated from its GitHub repository:
 
 ```bash
 git status
@@ -137,7 +137,7 @@ eda update
 
 The updater preserves `.agent_eda` profile data and rebuilds generated assets
 when the checkout changes. If the checkout came from an older pinned-release
-layout and cannot fast-forward to this direct-fork history, make a fresh clone
+layout and cannot fast-forward to the current Agent-EDA history, make a fresh clone
 instead of merging unrelated histories.
 
 Hermes remains a reviewed upstream source. A Hermes update is not installed
