@@ -9,9 +9,9 @@
 # Applies the composed pm env (PATH + tool vars) to the CURRENT shell, with
 # save/restore: `deactivate` undoes exactly what activation changed.
 #
-# `eda` becomes a shell function for this checkout. It runs only while the
-# shell is inside this worktree and refuses outside it, so a sibling worktree
-# keeps its own command. A prompt prefix names the worktree.
+# `eda` becomes a shell function for this checkout. It always runs this
+# checkout's launcher, regardless of the current directory. A prompt prefix
+# names the active worktree when the shell is inside it.
 #
 # Scripts and other processes do not source this: they run under
 # `scripts/run-in-hermes-env`. Both build on scripts/_activation.sh.
@@ -101,10 +101,6 @@ _hermes_worktree_here() {
 }
 
 eda() {
-    _hermes_worktree_here || {
-        printf '%s\n' "eda: $(pwd) is outside $__HERMES_WORKTREE; refusing (the installed command is hidden while this checkout is active)" >&2
-        return 1
-    }
     (
         cd "$__HERMES_WORKTREE" || exit 1
         if [ -n "${PYTHON-}" ]; then

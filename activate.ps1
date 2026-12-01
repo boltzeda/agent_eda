@@ -103,12 +103,6 @@ function global:_hermesWorktreeHere {
 }
 
 function global:eda {
-    if (-not (_hermesWorktreeHere)) {
-        $here = (Get-Location).Path
-        Write-Error "eda: $here is outside $($global:_hermesWorktree); refusing (the installed command is hidden while this checkout is active)" -ErrorAction Continue
-        $global:LASTEXITCODE = 1
-        return
-    }
     Push-Location -LiteralPath $global:_hermesWorktree
     try {
         $py = $env:PYTHON
