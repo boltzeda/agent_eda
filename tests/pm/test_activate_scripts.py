@@ -7,6 +7,7 @@ test_environment_script.py; the fish port, in test_activate_fish.py.
 
 from __future__ import annotations
 
+import shlex
 import subprocess
 from pathlib import Path
 
@@ -142,6 +143,29 @@ def test_activate_fails_cleanly_without_a_store(tmp_path: Path):
     # Without any provisioned python the source must refuse — never
     # silently no-op with a half-activated shell.
     assert "refused" in result.stdout
+
+
+def test_bootstrap_python_uses_windows_local_app_data(tmp_path: Path):
+    root = tmp_path / "checkout"
+    root.mkdir()
+    python = tmp_path / "local app data" / "agent-eda" / "tools" / "python-3.14" / "python.exe"
+    python.parent.mkdir(parents=True)
+    python.write_text("", encoding="utf-8")
+    python.chmod(0o755)
+    env = child_env()
+    env.update(LOCALAPPDATA=str(tmp_path / "local app data"), HOME=posix(tmp_path / "home"))
+    env.pop("HERMES_HOME", None)
+    env.pop("HERMES_RUNTIME_DIR", None)
+    script = (
+        f". {shlex.quote(posix(ACTIVATE.parent / 'scripts' / '_activation.sh'))}; "
+        f"hermes_bootstrap_python {shlex.quote(posix(root))}"
+    )
+    result = subprocess.run(
+        [bash(), "-c", script], capture_output=True, text=True, cwd=posix(tmp_path),
+        env=env, timeout=30, check=False,
+    )
+    assert result.returncode == 0, result.stderr
+    assert "local app data/agent-eda/tools/python-3.14/python.exe" in result.stdout.lower().replace("\\", "/")
 
 
 def test_powershell_scripts_parse():

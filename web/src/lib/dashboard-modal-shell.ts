@@ -16,7 +16,7 @@ export const DASHBOARD_MODAL_BACKDROP =
   "fixed inset-0 z-[100] flex items-center justify-center bg-background/85 p-4";
 
 export const DASHBOARD_MODAL_PANEL =
-  "relative w-full border border-border bg-card shadow-2xl";
+  "relative w-full rounded-2xl bg-card text-foreground shadow-2xl";
 
 /**
  * Outer modals that host a nested picker (e.g. MoA → ModelPickerDialog)

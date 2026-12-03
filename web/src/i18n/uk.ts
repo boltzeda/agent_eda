@@ -50,7 +50,7 @@ export const uk: Translations = {
   },
 
   app: {
-    brand: "Agent-EDA",
+    brand: "Agent EDA",
     brandShort: "AE",
     closeNavigation: "Закрити навігацію",
     closeModelTools: "Закрити модель та інструменти",

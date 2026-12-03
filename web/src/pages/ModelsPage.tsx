@@ -23,7 +23,7 @@ import type {
   ModelsAnalyticsModelEntry,
   ModelsAnalyticsResponse,
 } from "@/lib/api";
-import { timeAgo, cn, themedBody } from "@/lib/utils";
+import { timeAgo, cn } from "@/lib/utils";
 import {
   DASHBOARD_MODAL_BACKDROP,
   DASHBOARD_MODAL_PANEL,
@@ -580,22 +580,22 @@ function AuxiliaryTasksModal({
       aria-modal="true"
       aria-labelledby="aux-modal-title"
     >
-      <div className={cn(themedBody, "relative w-full max-w-2xl max-h-[80vh] border border-border bg-card shadow-2xl flex flex-col")}>
+      <div className="relative flex max-h-[80vh] w-full max-w-2xl flex-col overflow-hidden rounded-2xl bg-card font-sans text-foreground shadow-2xl">
         <Button
           ghost
           size="icon"
           onClick={onClose}
-          className="absolute right-2 top-2 text-muted-foreground hover:text-foreground"
+          className="absolute right-3 top-3 rounded-xl text-muted-foreground hover:bg-muted hover:text-foreground"
           aria-label="Close"
         >
           <X />
         </Button>
 
-        <header className="p-5 pb-3 border-b border-border">
+        <header className="px-6 pb-4 pt-6">
           <div className="flex items-center justify-between gap-3 pr-8">
             <h2
               id="aux-modal-title"
-              className="font-mondwest text-display text-base tracking-wider"
+              className="font-sans text-lg font-semibold leading-6 tracking-normal text-foreground"
             >
               Auxiliary Tasks
             </h2>
@@ -604,13 +604,13 @@ function AuxiliaryTasksModal({
               outlined
               onClick={() => setConfirmReset(true)}
               disabled={resetBusy}
-              className="h-6 text-xs uppercase"
+              className="h-8 font-sans text-sm font-medium normal-case tracking-normal"
               prefix={resetBusy ? <Spinner /> : null}
             >
               Reset all to auto
             </Button>
           </div>
-          <p className="text-xs text-text-secondary mt-2">
+          <p className="mt-2 text-sm leading-6 text-muted-foreground">
             Auxiliary tasks handle side-jobs like vision, session search, and
             compression. <span className="font-mono">auto</span> means
             &quot;use the main model&quot;. Override per-task when you want a
@@ -618,7 +618,7 @@ function AuxiliaryTasksModal({
           </p>
         </header>
 
-        <div className="flex-1 overflow-y-auto p-5 space-y-1">
+        <div className="flex-1 space-y-2 overflow-y-auto bg-muted/20 p-5">
           {auxTaskRows(aux?.tasks).map((t) => {
             const cur = aux?.tasks.find((a) => a.task === t.key);
             const isAuto =
@@ -631,7 +631,7 @@ function AuxiliaryTasksModal({
             return (
               <div
                 key={t.key}
-                className="flex items-center justify-between gap-3 px-3 py-2 border border-border/30 bg-card/50 hover:bg-muted/20 transition-colors"
+                className="flex items-center justify-between gap-3 rounded-xl bg-card/80 px-4 py-3 transition-colors hover:bg-card"
               >
                 <div className="min-w-0 flex-1">
                   <div className="flex items-baseline gap-2">
@@ -661,7 +661,7 @@ function AuxiliaryTasksModal({
                       });
                       onSaved();
                     }}
-                    className="h-6 text-xs uppercase"
+                    className="h-8 font-sans text-sm font-medium normal-case tracking-normal"
                   >
                     Follow {auxTaskLabel(aux?.tasks, t.inheritFrom)}
                   </Button>
@@ -670,7 +670,7 @@ function AuxiliaryTasksModal({
                   size="sm"
                   outlined
                   onClick={() => setPicker({ kind: "aux", task: t.key })}
-                  className="h-6 text-xs uppercase"
+                  className="h-8 font-sans text-sm font-medium normal-case tracking-normal"
                 >
                   Change
                 </Button>
@@ -831,27 +831,26 @@ function MoaModelsModal({
       {/* Opaque panel — do not use <Card> here; Card defaults to bg-background-base/80. */}
       <div
         className={cn(
-          themedBody,
           DASHBOARD_MODAL_PANEL,
-          "max-h-[85vh] max-w-2xl overflow-auto flex flex-col",
+          "max-h-[85vh] max-w-2xl overflow-auto flex flex-col font-sans text-foreground",
         )}
       >
-        <header className="p-5 pb-3 border-b border-border">
+        <header className="px-6 pb-4 pt-6">
           <h2
             id="moa-modal-title"
-            className="font-mondwest text-display text-base tracking-wider"
+            className="font-sans text-lg font-semibold leading-6 tracking-normal text-foreground"
           >
             Configure Mixture of Agents presets
           </h2>
         </header>
-        <div className="space-y-4 p-5">
-          <p className="text-xs text-text-secondary">
+        <div className="space-y-5 p-6">
+          <p className="text-sm leading-6 text-muted-foreground">
             Presets appear as models under the Mixture of Agents provider. References produce perspectives; the aggregator is the acting model that answers and calls tools.
           </p>
 
           <div className="flex flex-wrap items-center gap-2">
             <select
-              className="border border-border bg-background px-2 py-1 text-xs"
+              className="rounded-lg border-0 bg-muted px-3 py-2 text-sm"
               value={selected}
               onChange={(event) => setSelected(event.target.value)}
             >
@@ -860,7 +859,7 @@ function MoaModelsModal({
             <Button size="sm" outlined onClick={() => setDraft((prev) => ({ ...prev, default_preset: selected }))}>Set default</Button>
             <Button size="sm" ghost disabled={presetNames.length <= 1} onClick={deletePreset}>Delete</Button>
             <input
-              className="border border-border bg-background px-2 py-1 text-xs"
+              className="rounded-lg border-0 bg-muted px-3 py-2 text-sm"
               placeholder="new preset name"
               value={newName}
               onChange={(event) => setNewName(event.target.value)}
@@ -873,12 +872,12 @@ function MoaModelsModal({
           </div>
 
           <div className="space-y-2">
-            <div className="text-display text-xs font-medium tracking-wider">Reference models</div>
+            <div className="font-sans text-sm font-semibold text-foreground">Reference models</div>
             {preset.reference_models.map((slot, index) => (
               <div
                 key={`${selected}-${slot.provider}-${slot.model}-${index}`}
                 className={cn(
-                  "flex items-center gap-2 border border-border/50 bg-muted/20 px-3 py-2",
+                  "flex items-center gap-2 rounded-xl bg-muted/40 px-3 py-2",
                   slot.enabled === false && "opacity-60"
                 )}
               >
@@ -902,8 +901,8 @@ function MoaModelsModal({
           </div>
 
           <div className="space-y-2">
-            <div className="text-display text-xs font-medium tracking-wider">Aggregator</div>
-            <div className="flex items-center gap-2 border border-border/50 bg-muted/20 px-3 py-2">
+            <div className="font-sans text-sm font-semibold text-foreground">Aggregator</div>
+            <div className="flex items-center gap-2 rounded-xl bg-muted/40 px-3 py-2">
               <div className="min-w-0 flex-1 truncate font-mono text-xs text-text-secondary">{slotLabel(preset.aggregator)}</div>
               <Button size="sm" outlined onClick={() => setPicker({ kind: "aggregator" })}>Change</Button>
             </div>

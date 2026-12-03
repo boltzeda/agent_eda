@@ -11,7 +11,6 @@ import { Check, RefreshCw, Search, X } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { Link } from "react-router";
-import { cn, themedBody } from "@/lib/utils";
 import { queryMatchesProviderOnly } from "@/lib/model-picker-filter";
 import { fuzzyRank, modelSearchText } from "@hermes/shared";
 import { errorMessage } from "@/lib/api-error";
@@ -358,25 +357,25 @@ export function ModelPickerDialog(props: Props) {
       aria-modal="true"
       aria-labelledby="model-picker-title"
     >
-      <div className={cn(themedBody, "relative w-full max-w-3xl max-h-[80vh] border border-border bg-card shadow-2xl flex flex-col")}>
+      <div className="relative flex max-h-[80vh] w-full max-w-3xl flex-col overflow-hidden rounded-2xl bg-card font-sans text-foreground shadow-2xl">
         <Button
           ghost
           size="icon"
           onClick={onClose}
-          className="absolute right-2 top-2 text-muted-foreground hover:text-foreground"
+          className="absolute right-3 top-3 z-10 rounded-xl text-muted-foreground hover:bg-muted hover:text-foreground"
           aria-label="Close"
         >
           <X />
         </Button>
 
-        <header className="p-5 pb-3 border-b border-border">
+        <header className="px-6 pb-4 pt-6 pr-14">
           <h2
             id="model-picker-title"
-            className="font-mondwest text-display text-base tracking-wider"
+            className="font-sans text-lg font-semibold leading-6 tracking-normal text-foreground"
           >
             {title}
           </h2>
-          <p className="text-xs text-muted-foreground mt-1 font-mono">
+          <p className="mt-2 text-sm text-muted-foreground">
             current:{" "}
             {formatPickerCurrentLabel({
               model: currentModel,
@@ -385,15 +384,15 @@ export function ModelPickerDialog(props: Props) {
           </p>
         </header>
 
-        <div className="px-5 pt-3 pb-2 border-b border-border">
+        <div className="bg-muted/30 px-6 py-3">
           <div className="relative">
-            <Search className="absolute left-2 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-muted-foreground" />
+            <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
             <Input
               autoFocus
               placeholder="Filter providers and models…"
               value={query}
               onChange={(e) => setQuery(e.target.value)}
-              className="pl-7 h-8 text-sm"
+              className="h-10 rounded-xl pl-10 font-sans text-sm"
             />
           </div>
         </div>
@@ -434,9 +433,9 @@ export function ModelPickerDialog(props: Props) {
           />
         </div>
 
-        <footer className="border-t border-border p-3 flex items-center justify-between gap-3 flex-wrap">
+        <footer className="flex flex-wrap items-center justify-between gap-3 bg-muted/35 px-5 py-4">
           {alwaysGlobal ? (
-            <span className="text-xs text-muted-foreground">
+            <span className="font-sans text-sm text-muted-foreground">
               Saves to config.yaml — applies to new sessions.
             </span>
           ) : (
@@ -450,7 +449,7 @@ export function ModelPickerDialog(props: Props) {
               />
 
               <Label
-                className="font-mondwest normal-case tracking-normal text-xs text-muted-foreground cursor-pointer"
+                className="cursor-pointer font-sans text-sm font-medium normal-case tracking-normal text-muted-foreground"
                 htmlFor="model-picker-persist-global"
               >
                 Persist globally (otherwise this session only)
@@ -463,14 +462,24 @@ export function ModelPickerDialog(props: Props) {
               outlined
               onClick={refreshOptions}
               disabled={applying || loading || refreshing}
+              className="font-sans text-sm font-medium normal-case tracking-normal"
             >
               {refreshing ? <Spinner /> : <RefreshCw className="h-3.5 w-3.5" />}
               Refresh Models
             </Button>
-            <Button outlined onClick={onClose} disabled={applying}>
+            <Button
+              outlined
+              onClick={onClose}
+              disabled={applying}
+              className="font-sans text-sm font-medium normal-case tracking-normal"
+            >
               Cancel
             </Button>
-            <Button onClick={confirm} disabled={!canConfirm}>
+            <Button
+              onClick={confirm}
+              disabled={!canConfirm}
+              className="font-sans text-sm font-semibold normal-case tracking-normal"
+            >
               {applying ? <Spinner /> : "Switch"}
             </Button>
           </div>

@@ -47,7 +47,7 @@ def _layer_hex(palette: dict[str, Any], key: str, default: str) -> str:
 
 def _render_active_theme_bootstrap_css() -> str:
     """Critical-CSS ``<style>`` shim for the active *user* theme, so the first paint uses the
-    target palette instead of flashing the bundle's default Agent-EDA Teal until
+    target palette instead of flashing the bundle's default Agent EDA Material until
     ``ThemeProvider.applyTheme()`` runs. Built-in themes return "" (the bundle owns them).
 
     Variable names MUST match what the bundle consumes (``layerVars()`` /
@@ -329,8 +329,8 @@ def mount_spa(application: FastAPI):
 
 # Built-in themes — label + description only; colors live in web/src/themes/presets.ts.
 _BUILTIN_DASHBOARD_THEMES = [
-    {"name": "default",       "label": "Agent-EDA Teal",         "description": "Classic dark teal — the canonical Agent-EDA look"},
-    {"name": "default-large", "label": "Agent-EDA Teal (Large)", "description": "Agent-EDA Teal with bigger fonts and roomier spacing"},
+    {"name": "default",       "label": "Agent EDA Material",         "description": "Light Material-inspired surfaces with indigo and violet accents"},
+    {"name": "default-large", "label": "Agent EDA Material (Large)", "description": "Agent EDA Material with bigger fonts and roomier spacing"},
     {"name": "nous-blue",     "label": "Nous Blue",           "description": "Light mode — vivid Nous-blue accents on cream canvas"},
     {"name": "midnight",      "label": "Midnight",            "description": "Deep blue-violet with cool accents"},
     {"name": "ember",     "label": "Ember",          "description": "Warm crimson and bronze — forge vibes"},

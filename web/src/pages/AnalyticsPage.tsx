@@ -483,7 +483,11 @@ export default function AnalyticsPage() {
   }, [load]);
 
   return (
-    <div className="flex flex-col gap-6">
+    <div className="flex min-h-full flex-col gap-6 rounded-3xl p-4 sm:p-6">
+      <div
+        aria-hidden="true"
+        className="h-1.5 rounded-full bg-gradient-to-r from-violet-600 to-indigo-600"
+      />
       <PluginSlot name="analytics:top" />
 
       {showTokens === false && (

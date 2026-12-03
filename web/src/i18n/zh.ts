@@ -49,7 +49,7 @@ export const zh: Translations = {
   },
 
   app: {
-    brand: "Agent-EDA",
+    brand: "Agent EDA",
     brandShort: "AE",
     closeNavigation: "关闭导航",
     closeModelTools: "关闭模型与工具",

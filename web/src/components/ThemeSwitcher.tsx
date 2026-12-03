@@ -81,7 +81,7 @@ export function ThemeSwitcher({ collapsed = false, dropUp = false }: ThemeSwitch
 
           {!collapsed && (
             <Typography
-              className="hidden sm:inline text-display tracking-wide text-xs"
+              className="hidden font-sans text-xs font-medium normal-case tracking-normal sm:inline"
             >
               {label}
             </Typography>
@@ -120,8 +120,7 @@ export function ThemeSwitcher({ collapsed = false, dropUp = false }: ThemeSwitch
             aria-label={sheetTitle}
             className={cn(
               "min-w-[240px] max-h-[70dvh] overflow-y-auto",
-              "border border-current/20 bg-background-base/95",
-              "shadow-[0_12px_32px_-8px_rgba(0,0,0,0.6)]",
+              "rounded-xl bg-popover shadow-xl",
               dropUp ? "fixed z-[100]" : "absolute z-50 right-0 top-full mt-1",
             )}
             role="listbox"
@@ -131,9 +130,9 @@ export function ThemeSwitcher({ collapsed = false, dropUp = false }: ThemeSwitch
                 : undefined
             }
           >
-            <div className="border-b border-current/20 px-3 py-2">
+            <div className="bg-muted/50 px-3 py-2">
               <Typography
-                className="text-display text-xs tracking-[0.12em] text-text-tertiary"
+                className="font-sans text-xs font-semibold tracking-normal text-text-secondary"
               >
                 {sheetTitle}
               </Typography>
@@ -190,7 +189,7 @@ function ThemeSwitcherOptions({
 
             <div className="flex min-w-0 flex-1 flex-col gap-0.5">
               <Typography
-                className="truncate text-display text-xs tracking-wide"
+                className="truncate font-sans text-sm font-medium tracking-normal"
               >
                 {th.label}
               </Typography>
@@ -228,11 +227,11 @@ function FontSection({ fontChoices, fontId, setFont }: FontSectionProps) {
   const order: FontChoice["category"][] = ["sans", "serif", "mono"];
   return (
     <>
-      <div className="mt-1 border-t border-current/20 px-3 pb-1 pt-2">
+      <div className="mt-1 bg-muted/50 px-3 pb-1 pt-2">
         <span className="inline-flex items-center gap-1.5">
           <Type className="h-3 w-3 text-text-tertiary" />
           <Typography
-            className="text-display text-xs tracking-[0.12em] text-text-tertiary"
+            className="font-sans text-xs font-semibold tracking-normal text-text-secondary"
           >
             {t.theme?.fontTitle ?? "Font"}
           </Typography>

@@ -78,7 +78,7 @@ export function LanguageSwitcher({ collapsed = false, dropUp = false }: Language
       >
         <span className="inline-flex items-center gap-1.5">
           <Typography
-            className="hidden sm:inline text-display tracking-wide text-xs"
+            className="hidden font-sans text-xs font-medium normal-case tracking-normal sm:inline"
           >
             {locale === "en" ? "EN" : current.name}
           </Typography>
@@ -110,7 +110,7 @@ export function LanguageSwitcher({ collapsed = false, dropUp = false }: Language
             ref={dropdownRef}
             aria-label={sheetTitle}
             className={cn(
-              "min-w-[10rem] border border-border bg-popover shadow-md py-1 max-h-80 overflow-y-auto",
+              "min-w-[10rem] max-h-80 overflow-y-auto rounded-xl bg-popover py-1 shadow-xl",
               dropUp ? "fixed z-[100]" : "absolute z-50 right-0 top-full mt-1",
             )}
             role="listbox"

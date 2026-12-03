@@ -751,12 +751,14 @@ const ChatViewContent = memo(function ChatViewContent({
     <div
       className={cn(
         'relative isolate flex h-full min-w-0 flex-col overflow-hidden bg-(--ui-chat-surface-background)',
+        isPrimary && 'rounded-xl border border-(--ui-stroke-secondary) shadow-md',
         className
       )}
       data-chat-surface=""
       data-chat-unfocused={surfaceFocused || surfaceHovered ? undefined : ''}
       data-composer-surface-id={composerSurfaceId}
       data-composer-target={composerScope.target}
+      data-glass-raised={isPrimary ? '' : undefined}
       data-guide-arrived={isPrimary && guideStarted ? '' : undefined}
       data-session-anchor={sessionAnchor}
       data-setup-chat={setupChat ? '' : undefined}

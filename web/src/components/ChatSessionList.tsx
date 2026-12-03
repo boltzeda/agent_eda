@@ -1,16 +1,15 @@
 /**
  * ChatSessionList — a ChatGPT-style conversation switcher that sits beside
- * the embedded TUI on the dashboard Chat tab.
+ * the browser conversation on the dashboard Chat tab.
  *
  * It lists the most recent sessions for the active management profile and
  * lets the user swap between them without leaving the Chat page. Selecting
- * a row sets `/chat?resume=<id>`; ChatPage treats the resume target as part
- * of the PTY identity, so the change tears down the current terminal child
- * and respawns it resuming that conversation (see ChatPage.tsx). The
- * "New session" action clears the resume param, which spawns a fresh PTY.
+ * a row sets `/chat?resume=<id>`; BrowserChatPage resumes that session over
+ * the gateway. The "New chat" action clears the resume param, so the next
+ * prompt creates a fresh gateway session.
  *
  * Best-effort, like ChatSidebar: a failed fetch surfaces a small inline
- * error with a retry affordance and the terminal pane keeps working.
+ * error with a retry affordance without blocking the conversation pane.
  *
  * This is a navigation surface, NOT a session-management one — delete,
  * rename, export, and bulk actions live on the Sessions page. Keeping this
@@ -21,7 +20,7 @@
 import { Button } from "@nous-research/ui/ui/components/button";
 import { ListItem } from "@nous-research/ui/ui/components/list-item";
 import { Spinner } from "@nous-research/ui/ui/components/spinner";
-import { AlertCircle, MessageSquarePlus, RefreshCw } from "lucide-react";
+import { AlertCircle, MessageSquare, MessageSquarePlus, RefreshCw } from "lucide-react";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useSearchParams } from "react-router";
 
@@ -33,7 +32,7 @@ import { cn, timeAgo } from "@/lib/utils";
 const SESSION_LIMIT = 30;
 const SESSION_REFRESH_MS = 20_000;
 interface ChatSessionListProps {
-  /** Active resume target (the session currently shown in the terminal). */
+  /** Active resume target (the session currently shown in the conversation). */
   activeSessionId: string | null;
   /** Whether the Chat route is visible and should refresh its session list. */
   isActive?: boolean;
@@ -43,15 +42,14 @@ interface ChatSessionListProps {
   /** Optional callback fired after a row is picked (e.g. close mobile sheet). */
   onPicked?: () => void;
   /**
-   * Starts a fresh chat. ChatPage supplies its `startFreshDashboardChat`,
-   * which clears `?resume` AND bumps the reconnect nonce so a brand-new PTY
-   * spawns even when the user is already on an unsaved fresh session. When
-   * omitted, we fall back to clearing the resume param ourselves.
+   * Starts a fresh chat. BrowserChatPage supplies the handler that clears
+   * `?resume` and resets the current transcript. When omitted, this component
+   * falls back to clearing the resume param itself.
    */
   onNewChat?: () => void;
   /**
    * Workspace a FRESH chat starts in (absolute host path, "" = server
-   * default). Owned by ChatPage, which sends it as `/api/pty?cwd=`; the
+   * default). Owned by BrowserChatPage, which sends it to `session.create`; the
    * picker renders here beside "New chat" so the choice sits next to the
    * action it affects. Omit both to hide the picker.
    */
@@ -139,8 +137,8 @@ export function ChatSessionList({
     };
   }, [isActive, reload]);
 
-  // Picking a row sets `/chat?resume=<id>`. Re-picking the row already in
-  // the terminal is a no-op (avoids a needless PTY teardown).
+  // Picking a row sets `/chat?resume=<id>`. Re-picking the active session is
+  // a no-op (avoids an unnecessary resume request).
   const pick = useCallback(
     (id: string) => {
       onPicked?.();
@@ -157,11 +155,9 @@ export function ChatSessionList({
     [activeSessionId, onPicked, setSearchParams],
   );
 
-  // "New chat" prefers ChatPage's robust handler (clears resume + forces a
-  // PTY respawn even from an already-fresh session). Fallback: clear the
-  // resume param ourselves, which spawns a fresh PTY whenever one was being
-  // resumed. Session management (delete/rename/export) lives on the Sessions
-  // page; this panel only switches and starts conversations.
+  // "New chat" prefers BrowserChatPage's handler. Fallback: clear the resume
+  // param ourselves. Session management (delete/rename/export) lives on the
+  // Sessions page; this panel only switches and starts conversations.
   const startNew = useCallback(() => {
     onPicked?.();
     if (onNewChat) {
@@ -181,14 +177,14 @@ export function ChatSessionList({
   const content = useMemo(() => {
     if (loading && sessions === null) {
       return (
-        <div className="flex items-center justify-center gap-2 px-2 py-6 text-xs text-text-secondary">
+        <div className="flex items-center justify-center gap-2 rounded-xl px-3 py-8 text-xs text-text-secondary">
           <Spinner /> {t.common.loading}
         </div>
       );
     }
     if (error) {
       return (
-        <div className="flex flex-col items-start gap-2 px-2 py-4 text-xs">
+        <div className="m-1 flex flex-col items-start gap-2 rounded-xl border border-destructive/15 bg-destructive/5 px-3 py-3 text-xs">
           <div className="flex items-start gap-2 text-destructive">
             <AlertCircle className="mt-0.5 h-3.5 w-3.5 shrink-0" />
             <span className="wrap-break-word">{error}</span>
@@ -201,13 +197,16 @@ export function ChatSessionList({
     }
     if (!sessions || sessions.length === 0) {
       return (
-        <div className="px-2 py-6 text-center text-xs text-text-secondary">
-          {t.sessions.noSessions}
+        <div className="m-1 flex flex-col items-center gap-2 rounded-xl border border-dashed border-border/70 bg-background-base/40 px-3 py-8 text-center text-xs text-text-secondary">
+          <span className="grid size-9 place-items-center rounded-full bg-primary/10 text-primary">
+            <MessageSquare aria-hidden className="h-4 w-4" />
+          </span>
+          <span>{t.sessions.noSessions}</span>
         </div>
       );
     }
     return (
-      <div className="flex flex-col gap-0.5">
+      <div className="flex flex-col gap-1.5 px-1">
         {sessions.map((s) => {
           const isActive = s.id === activeSessionId;
           return (
@@ -216,30 +215,41 @@ export function ChatSessionList({
               onClick={() => pick(s.id)}
               aria-current={isActive ? "true" : undefined}
               className={cn(
-                "flex-col items-start gap-0.5 rounded px-2 py-1.5",
-                "normal-case tracking-normal",
+                "group flex w-full items-center gap-2.5 rounded-xl border px-2.5 py-2 text-left normal-case tracking-normal transition-[background-color,border-color,box-shadow,color] duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40",
                 isActive
-                  ? "bg-primary/10 text-foreground border-l-2 border-primary"
-                  : "text-text-secondary hover:bg-midground/5 hover:text-foreground",
+                  ? "border-primary/20 bg-primary/10 text-foreground shadow-sm"
+                  : "border-transparent text-text-secondary hover:border-border/60 hover:bg-background-base/70 hover:text-foreground hover:shadow-sm",
               )}
             >
-              <span className="w-full truncate text-sm font-medium">
-                {rowLabel(s, t.sessions.untitledSession)}
+              <span
+                className={cn(
+                  "grid size-8 shrink-0 place-items-center rounded-lg transition-colors",
+                  isActive
+                    ? "bg-primary/10 text-primary"
+                    : "bg-midground/5 text-text-tertiary group-hover:text-foreground",
+                )}
+              >
+                <MessageSquare aria-hidden className="h-4 w-4" />
               </span>
-              <span className="flex w-full items-center gap-1.5 text-[0.6875rem] text-text-tertiary">
-                <span>{timeAgo(s.last_active)}</span>
-                {s.message_count > 0 && (
-                  <>
-                    <span aria-hidden>·</span>
-                    <span>{s.message_count} msgs</span>
-                  </>
-                )}
-                {s.source && s.source !== "cli" && (
-                  <>
-                    <span aria-hidden>·</span>
-                    <span className="truncate">{s.source}</span>
-                  </>
-                )}
+              <span className="flex min-w-0 flex-1 flex-col gap-0.5">
+                <span className="w-full truncate text-sm font-medium">
+                  {rowLabel(s, t.sessions.untitledSession)}
+                </span>
+                <span className="flex w-full items-center gap-1.5 text-[0.6875rem] text-text-tertiary">
+                  <span>{timeAgo(s.last_active)}</span>
+                  {s.message_count > 0 && (
+                    <>
+                      <span aria-hidden>·</span>
+                      <span>{s.message_count} msgs</span>
+                    </>
+                  )}
+                  {s.source && s.source !== "cli" && (
+                    <>
+                      <span aria-hidden>·</span>
+                      <span className="truncate">{s.source}</span>
+                    </>
+                  )}
+                </span>
               </span>
             </ListItem>
           );
@@ -255,17 +265,22 @@ export function ChatSessionList({
         className,
       )}
     >
-      <div className="flex items-center justify-between gap-2 px-2 pb-2">
-        <span className="text-display text-xs tracking-wider text-text-tertiary">
-          {t.sessions.title}
-        </span>
+      <div className="flex items-center justify-between gap-2 px-3 pb-2.5">
+        <div className="flex min-w-0 items-center gap-2.5">
+          <span className="grid size-8 shrink-0 place-items-center rounded-lg bg-primary/10 text-primary">
+            <MessageSquare aria-hidden className="h-4 w-4" />
+          </span>
+          <span className="truncate text-sm font-semibold text-foreground">
+            {t.sessions.title}
+          </span>
+        </div>
         <Button
           ghost
           size="icon"
           onClick={reload}
           aria-label={t.common.refresh}
           title={t.common.refresh}
-          className="text-text-secondary hover:text-foreground"
+          className="rounded-full text-text-secondary transition-colors hover:bg-midground/5 hover:text-foreground"
         >
           <RefreshCw className={cn(loading && "animate-spin")} />
         </Button>
@@ -280,16 +295,15 @@ export function ChatSessionList({
       )}
 
       <Button
-        outlined
         size="sm"
         onClick={startNew}
         prefix={<MessageSquarePlus />}
-        className="mx-2 mb-2 justify-center"
+        className="mx-2 mb-2 h-9 justify-center rounded-xl shadow-sm transition-shadow hover:shadow-md"
       >
         {t.sessions.newChat}
       </Button>
 
-      <div className="min-h-0 flex-1 overflow-y-auto overflow-x-hidden px-1 pb-1">
+      <div className="min-h-0 flex-1 overflow-y-auto overflow-x-hidden px-1.5 pb-2">
         {content}
       </div>
     </aside>

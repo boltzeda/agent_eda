@@ -173,6 +173,10 @@ export const MessageLine = memo(function MessageLine({
 
   const { body, glyph, prefix } = ROLE[msg.role](t)
   const gutterWidth = transcriptGutterWidth(msg.role, t.brand.prompt)
+  const messageWidth = transcriptBodyWidth(cols, msg.role, t.brand.prompt, TERMUX_TUI_MODE)
+  const hasMessageCard = (msg.role === 'assistant' || msg.role === 'user') && !msg.kind && messageWidth >= 5
+  const messageCardInsets = hasMessageCard ? 4 : 0
+  const contentWidth = Math.max(1, messageWidth - messageCardInsets)
 
   const showDetails =
     (toolsMode !== 'hidden' && Boolean(msg.tools?.length)) || (thinkingMode !== 'hidden' && Boolean(thinking))
@@ -217,15 +221,13 @@ export const MessageLine = memo(function MessageLine({
     }
 
     if (msg.role === 'assistant') {
-      const bodyWidth = transcriptBodyWidth(cols, msg.role, t.brand.prompt, TERMUX_TUI_MODE)
-
       return isStreaming ? (
         // Incremental markdown: split at the last stable block boundary so
         // only the in-flight tail re-tokenizes per delta. See
         // streamingMarkdown.tsx for the cost model.
-        <StreamingMd cols={bodyWidth} compact={compact} t={t} text={boundedLiveRenderText(msg.text)} />
+        <StreamingMd cols={contentWidth} compact={compact} t={t} text={boundedLiveRenderText(msg.text)} />
       ) : (
-        <Md cols={bodyWidth} compact={compact} t={t} text={msg.text} />
+        <Md cols={contentWidth} compact={compact} t={t} text={msg.text} />
       )
     }
 
@@ -326,7 +328,22 @@ export const MessageLine = memo(function MessageLine({
           </Text>
         </NoSelect>
 
-        <Box width={transcriptBodyWidth(cols, msg.role, t.brand.prompt, TERMUX_TUI_MODE)}>{content}</Box>
+        <Box width={messageWidth}>
+          {hasMessageCard ? (
+            <Box
+              backgroundColor={t.color.completionBg}
+              borderColor={msg.role === 'user' ? t.color.primary : t.color.border}
+              borderStyle="round"
+              flexDirection="column"
+              paddingX={1}
+              width={messageWidth}
+            >
+              {content}
+            </Box>
+          ) : (
+            content
+          )}
+        </Box>
       </Box>
 
       <MessageImages cols={cols} msg={msg} spaced t={t} />
