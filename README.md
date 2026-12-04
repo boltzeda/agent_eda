@@ -8,38 +8,16 @@ An electronics design agent by **BoltzPCB**.
 
 Agent-EDA provides an interactive `eda` CLI and dashboard for circuit design,
 component research, KiCad library generation, schematic capture, simulation,
-firmware handoff, and PCB layout. It supports hosted APIs, subscriptions, and
-local model endpoints.
+firmware handoff, and PCB layout.
 
 [Installation](#installation) · [First steps](#first-steps) · [Commands](#commands) · [Updates](#updates) · [Troubleshooting](#troubleshooting)
 
-## Repository and upstream policy
-
-This repository is the Agent-EDA product and runtime. Hermes is kept only as a
-read-only upstream reference for reviewed changes.
-
-```text
-origin   https://github.com/boltzeda/agent_eda.git
-upstream https://github.com/NousResearch/hermes-agent.git  (fetch only)
-```
-
-For a new checkout, configure the upstream explicitly:
-
-```bash
-git remote add upstream https://github.com/NousResearch/hermes-agent.git
-git remote set-url --push upstream DISABLED
-```
-
-Push Agent-EDA changes to `origin`. Review Hermes changes with `git fetch
-upstream`; do not replace this checkout blindly with upstream or push to it.
 
 ## Installation
 
 ### Linux, macOS, and WSL2
 
-Prerequisites are Git and Python 3.12 or newer. KiCad and its symbol/footprint
-libraries are required for EDA generation. The installer provisions the pinned
-Python/Node/pnpm tooling and Agent-EDA dependencies.
+Prerequisites are **Git** and **Python 3.12 or newer**. **KiCad version 10**
 
 ```bash
 git clone https://github.com/boltzeda/agent_eda.git
@@ -51,8 +29,7 @@ eda
 ```
 
 Setup creates the runtime and all twelve isolated EDA tool environments,
-publishes `eda` to `~/.local/bin`, and registers that directory in the shell
-startup file. Open a new terminal after setup to use `eda` from any directory.
+Open a new terminal after setup to use `eda` from any directory.
 To select this checkout explicitly in an existing shell, use:
 
 ```bash
@@ -66,10 +43,7 @@ git clone https://github.com/boltzeda/agent_eda.git
 Set-Location agent_eda
 powershell -NoProfile -ExecutionPolicy Bypass -File .\setup-hermes.ps1
 ```
-
-Setup creates the runtime and all twelve isolated EDA tool environments,
-publishes the launcher under `%LOCALAPPDATA%\agent-eda\bin`, and registers it
-in the Windows User PATH. Open a new PowerShell terminal, then run:
+ Open a new PowerShell terminal, then run:
 
 ```powershell
 eda model
@@ -90,9 +64,6 @@ powershell -NoProfile -ExecutionPolicy Bypass -File .\setup-hermes.ps1
 
 Close and reopen Command Prompt after setup so it receives the updated User PATH.
 
-The default profile is stored at `~/.agent_eda` on Unix-like systems and under
-`%LOCALAPPDATA%\agent-eda` on Windows. Credentials, sessions, logs, and caches
-are kept in the profile, not in the Git checkout.
 
 ### Independent EDA tool environments
 
@@ -100,7 +71,7 @@ The bundled EDA guidance is in `skills/eda/`: `intent-understanding`,
 `block-expansion`, `hardware-specialists`, `component-validation`,
 `datasheet-to-component`, `kicad-library-finder`, `kicad-library-generator`,
 `kicad-schematic-generation`, `circuit-simulation`, `model-acquisition`, and
-`pcb-workflow`. The overall design guidance is in `skills/eda-design-workflow/`.
+`pcb-workflow`, `firmware-emulator-workflow`. The overall design guidance is in `skills/eda-design-workflow/`.
 Skill instructions are distinct from the registered tools and their environments.
 Skills are synchronized to the active profile; existing user-customized skills
 and profiles that opted out of bundled skills are not automatically replaced.
@@ -206,18 +177,6 @@ reported port.
 **A KiCad tool fails to import.** Rebuild its isolated environment with
 `python3 tools/setup_tool_environments.py --tool TOOL --recreate`, then rerun
 the tool's doctor or entrypoint check.
-
-## Development
-
-The core runtime is a Hermes-derived runtime with Agent-EDA branding, provider
-paths, dashboard assets, skills, and electronics plugins maintained in this
-repository. Internal compatibility names such as `hermes_cli` remain where the
-runtime imports them; they are implementation details, not the product name.
-
-Run frontend checks from the repository root with the project's pinned package
-manager, and run the relevant Python/plugin tests before publishing a change.
-Generated environments, caches, profile data, and dashboard build output are
-machine-local and should not be committed.
 
 ## License
 
