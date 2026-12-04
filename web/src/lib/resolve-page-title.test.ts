@@ -5,6 +5,7 @@ import type { Translations } from "@/i18n/types";
 // Minimal translations stub — only the fields resolvePageTitle touches.
 const t = {
   app: {
+    brand: "Agent EDA",
     webUi: "Web UI",
     nav: {
       analytics: "Analytics",
@@ -39,8 +40,8 @@ describe("resolvePageTitle", () => {
     expect(resolvePageTitle("/whatever", t, [])).toBe("Whatever");
   });
 
-  it("treats root as sessions and trailing slashes as equivalent", () => {
-    expect(resolvePageTitle("/", t, [])).toBe("Sessions");
+  it("uses the app brand for root and treats trailing slashes as equivalent", () => {
+    expect(resolvePageTitle("/", t, [])).toBe("Agent EDA");
     expect(resolvePageTitle("/mcp/", t, [])).toBe("MCP");
   });
 });

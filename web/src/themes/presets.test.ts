@@ -26,4 +26,19 @@ describe("dashboard presets derive from the shared palette table", () => {
     expect(palette.midground.hex).toBe(derived.midground.hex);
     expect(contrastRatio(palette.midground.hex, palette.background.hex)).toBeGreaterThanOrEqual(3);
   });
+
+  it("uses a readable logo-violet accent on a near-black default canvas", () => {
+    const theme = BUILTIN_THEMES.default;
+    const colors = theme.colorOverrides;
+    const primary = colors?.primary;
+    const primaryForeground = colors?.primaryForeground;
+
+    if (!primary || !primaryForeground) {
+      throw new Error("The default theme must define accessible primary colors");
+    }
+
+    expect(contrastRatio("#ffffff", theme.palette.background.hex)).toBeGreaterThanOrEqual(19);
+    expect(contrastRatio(primary, theme.palette.background.hex)).toBeGreaterThanOrEqual(4.5);
+    expect(contrastRatio(primaryForeground, primary)).toBeGreaterThanOrEqual(4.5);
+  });
 });

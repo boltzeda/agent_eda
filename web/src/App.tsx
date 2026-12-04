@@ -90,6 +90,7 @@ const ModelsPage = lazy(() => import("@/pages/ModelsPage"));
 const CronPage = lazy(() => import("@/pages/CronPage"));
 const ProfilesPage = lazy(() => import("@/pages/ProfilesPage"));
 const ProfileBuilderPage = lazy(() => import("@/pages/ProfileBuilderPage"));
+const WelcomePage = lazy(() => import("@/pages/WelcomePage"));
 const SkillsPage = lazy(() => import("@/pages/SkillsPage"));
 const PluginsPage = lazy(() => import("@/pages/PluginsPage"));
 const McpPage = lazy(() => import("@/pages/McpPage"));
@@ -97,7 +98,7 @@ const PairingPage = lazy(() => import("@/pages/PairingPage"));
 const ChannelsPage = lazy(() => import("@/pages/ChannelsPage"));
 const WebhooksPage = lazy(() => import("@/pages/WebhooksPage"));
 const SystemPage = lazy(() => import("@/pages/SystemPage"));
-const ChatPage = lazy(() => import("@/pages/ChatPage"));
+const ChatPage = lazy(() => import("@/pages/BrowserChatPage"));
 import { LanguageSwitcher } from "@/components/LanguageSwitcher";
 import { ThemeSwitcher } from "@/components/ThemeSwitcher";
 import { useI18n } from "@/i18n";
@@ -124,10 +125,6 @@ function RouteFallback({ label = "Loading…" }: { label?: string }) {
       </div>
     </div>
   );
-}
-
-function RootRedirect() {
-  return <Navigate to="/sessions" replace />;
 }
 
 function UnknownRouteFallback({ pluginsLoading }: { pluginsLoading: boolean }) {
@@ -157,7 +154,7 @@ const CHAT_NAV_ITEM: NavItem = {
  * keep working.
  */
 const BUILTIN_ROUTES_CORE: Record<string, ComponentType> = {
-  "/": RootRedirect,
+  "/": WelcomePage,
   "/sessions": SessionsPage,
   "/files": FilesPage,
   "/analytics": AnalyticsPage,
@@ -531,13 +528,11 @@ export default function App() {
         className={cn(
           "lg:hidden fixed top-0 left-0 right-0 z-40 min-h-14",
           "flex items-center gap-2 px-4 py-2",
-          "border-b border-current/20",
           "bg-background-base",
         )}
         style={{
           background:
             "var(--component-header-background, var(--background-base))",
-          borderImage: "var(--component-header-border-image)",
           clipPath: "var(--component-header-clip-path)",
         }}
       >
@@ -553,9 +548,17 @@ export default function App() {
           <Menu />
         </Button>
 
-        <Typography className="font-bold text-[0.95rem] leading-[0.95] tracking-[0.05em] text-midground">
-          {t.app.brand}
-        </Typography>
+        <div className="flex min-w-0 items-center gap-2">
+          <img
+            src="/logoeda.png"
+            alt=""
+            aria-hidden="true"
+            className="h-7 w-7 shrink-0 rounded-lg bg-white p-0.5 object-contain"
+          />
+          <Typography className="truncate font-bold text-[0.95rem] leading-[0.95] tracking-[0.05em] text-midground">
+            {t.app.brand}
+          </Typography>
+        </div>
       </header>
 
       {mobileOpen && (
@@ -588,8 +591,7 @@ export default function App() {
             aria-label={t.app.navigation}
             className={cn(
               "fixed top-0 left-0 z-50 flex h-dvh max-h-dvh w-64 min-h-0 flex-col font-sans",
-              "border-r border-current/20",
-              "bg-background-base",
+              "rounded-r-3xl bg-card lg:rounded-none",
               "transition-[transform] duration-200 ease-[cubic-bezier(0.23,1,0.32,1)]",
               mobileOpen ? "translate-x-0" : "-translate-x-full",
               "lg:sticky lg:top-0 lg:translate-x-0 lg:shrink-0 lg:overflow-hidden",
@@ -598,16 +600,14 @@ export default function App() {
             )}
             style={{
               background:
-                "var(--component-sidebar-background, var(--background-base))",
+                "var(--component-sidebar-background, var(--color-card))",
               clipPath: "var(--component-sidebar-clip-path)",
-              borderImage: "var(--component-sidebar-border-image)",
             }}
           >
             <div
               className={cn(
-                "flex h-14 shrink-0 items-center gap-2",
-                "border-b border-current/20",
-                collapsed ? "lg:justify-center lg:px-0" : "px-4 justify-between",
+                "flex h-16 shrink-0 items-center gap-2",
+                collapsed ? "lg:justify-center lg:px-0" : "px-3 justify-between",
               )}
             >
               <div
@@ -618,10 +618,15 @@ export default function App() {
               >
                 <PluginSlot name="header-left" />
 
-                <Typography className="font-bold text-[1.125rem] leading-[0.95] tracking-[0.0525rem] text-midground uppercase">
-                  Hermes
-                  <br />
-                  Agent
+                <img
+                  src="/logoeda.png"
+                  alt=""
+                  aria-hidden="true"
+                  className="h-9 w-9 shrink-0 rounded-xl bg-white p-1 object-contain"
+                />
+
+                <Typography className="font-sans text-base font-semibold leading-none tracking-tight text-foreground">
+                  Agent EDA
                 </Typography>
               </div>
 
@@ -630,7 +635,7 @@ export default function App() {
                 size="icon"
                 onClick={closeMobile}
                 aria-label={t.app.closeNavigation}
-                className="lg:hidden text-text-secondary hover:text-midground"
+                className="rounded-xl text-text-secondary hover:bg-muted hover:text-foreground"
               >
                 <X />
               </Button>
@@ -642,7 +647,7 @@ export default function App() {
                 aria-label={
                   collapsed ? t.common.expand : t.common.collapse
                 }
-                className="hidden lg:flex text-text-secondary hover:text-midground"
+                className="hidden rounded-xl text-text-secondary hover:bg-muted hover:text-foreground lg:flex"
               >
                 {collapsed ? (
                   <PanelLeftOpen className="h-4 w-4" />
@@ -655,10 +660,10 @@ export default function App() {
             <ProfileSwitcher collapsed={isDesktopCollapsed} />
 
             <nav
-              className="min-h-0 w-full flex-1 overflow-y-auto overflow-x-hidden border-t border-current/10 py-2"
+              className="min-h-0 w-full flex-1 overflow-y-auto overflow-x-hidden py-2"
               aria-label={t.app.navigation}
             >
-              <ul className="flex flex-col">
+              <ul className="flex flex-col gap-0.5 px-2">
                 {sidebarNav.coreItems.map((item) => (
                   <SidebarNavLink
                     closeMobile={closeMobile}
@@ -692,10 +697,9 @@ export default function App() {
             <div
               className={cn(
                 "flex shrink-0 items-center gap-2",
-                "px-3 py-2",
-                "border-t border-current/20",
+                "mx-2 mb-1 rounded-xl bg-muted/50 px-3 py-2",
                 isDesktopCollapsed
-                  ? "lg:flex-col lg:items-start lg:gap-3 lg:py-3"
+                  ? "lg:mx-0 lg:mb-1 lg:flex-col lg:items-start lg:gap-3 lg:bg-transparent lg:py-3"
                   : "justify-between",
               )}
             >
@@ -727,7 +731,7 @@ export default function App() {
 
             <div
               className={cn(
-                "flex shrink-0 flex-col",
+                "mx-2 mb-2 flex shrink-0 flex-col overflow-hidden rounded-xl bg-muted/45",
                 isDesktopCollapsed && "lg:hidden",
               )}
             >
@@ -865,14 +869,14 @@ function SidebarNavLink({
         onBlur={collapsed ? hideTooltip : undefined}
         className={({ isActive }) =>
           cn(
-            "group/nav relative flex items-center gap-3",
-            "px-5 py-2.5",
-            "font-sans text-display uppercase text-sm tracking-[0.12em]",
+            "group/nav relative flex min-h-10 items-center gap-3 rounded-xl px-3.5 py-2",
+            collapsed && "lg:justify-center lg:gap-0 lg:px-0",
+            "font-sans text-sm font-medium tracking-normal",
             "whitespace-nowrap transition-colors cursor-pointer",
-            "focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-midground",
+            "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary",
             isActive
-              ? "text-midground"
-              : "text-text-secondary hover:text-midground",
+              ? "bg-primary/10 font-semibold text-primary"
+              : "text-text-secondary hover:bg-muted/70 hover:text-foreground",
           )
         }
         style={{
@@ -881,28 +885,23 @@ function SidebarNavLink({
       >
         {({ isActive }) => (
           <>
-            <Icon className="h-3.5 w-3.5 shrink-0" />
+            {isActive && !collapsed && (
+              <span
+                aria-hidden="true"
+                className="absolute left-1.5 top-1/2 h-5 w-1 -translate-y-1/2 rounded-full bg-primary"
+              />
+            )}
+
+            <Icon className="h-4 w-4 shrink-0" />
 
             <span
               className={cn(
-                "truncate transition-opacity duration-300",
-                collapsed ? "lg:opacity-0" : "lg:opacity-100",
+                "min-w-0 truncate transition-[width,opacity] duration-200",
+                collapsed ? "lg:w-0 lg:opacity-0" : "lg:w-auto lg:opacity-100",
               )}
             >
               {navLabel}
             </span>
-
-            <span
-              aria-hidden
-              className="absolute inset-y-0.5 left-1.5 right-1.5 bg-midground opacity-0 pointer-events-none transition-opacity duration-200 group-hover/nav:opacity-5"
-            />
-
-            {isActive && (
-              <span
-                aria-hidden
-                className="absolute left-0 top-0 bottom-0 w-px bg-midground"
-              />
-            )}
           </>
         )}
       </NavLink>
@@ -923,13 +922,13 @@ function SidebarPluginNav({
   return (
     <div
       aria-labelledby="hermes-sidebar-plugin-nav-heading"
-      className="flex flex-col border-t border-current/10 pb-2"
+      className="flex flex-col pb-2"
       role="group"
     >
       <span
         className={cn(
-          "px-5 pt-2.5 pb-1",
-          "font-sans text-display text-xs tracking-[0.12em] text-text-tertiary",
+          "px-4 pt-3 pb-1",
+          "font-sans text-[0.68rem] font-semibold tracking-[0.08em] text-text-tertiary",
           linkProps.collapsed && "lg:hidden",
         )}
         id="hermes-sidebar-plugin-nav-heading"
@@ -937,7 +936,7 @@ function SidebarPluginNav({
         {linkProps.t.app.pluginNavSection}
       </span>
 
-      <ul className="flex flex-col">
+      <ul className="flex flex-col gap-0.5">
         {items.map((item) => (
           <SidebarNavLink {...linkProps} item={item} key={item.path} />
         ))}
@@ -1054,14 +1053,14 @@ function SidebarSystemActions({
     <div
       className={cn(
         "shrink-0 flex flex-col",
-        "border-t border-current/10",
-        "py-1",
+        "mx-2 mb-2 gap-1",
+        collapsed && "lg:mx-0",
       )}
     >
       <span
         className={cn(
-          "px-5 pt-0.5 pb-0.5",
-          "font-sans text-display text-xs tracking-[0.12em] text-text-tertiary",
+          "px-4 pt-1.5 pb-1",
+          "font-sans text-[0.68rem] font-semibold tracking-[0.08em] text-text-tertiary",
           collapsed && "lg:hidden",
         )}
       >
@@ -1074,7 +1073,7 @@ function SidebarSystemActions({
 
       <GatewayDot collapsed={collapsed} status={status} tooltipWarmRef={tooltipWarmRef} />
 
-      <ul className="flex flex-col">
+      <ul className="flex flex-col gap-0.5 px-1.5">
         {items.map((item) => (
           <SystemActionButton
             key={item.action}
@@ -1163,14 +1162,14 @@ function SystemActionButton({
         onBlur={collapsed ? hideTooltip : undefined}
         type="button"
         className={cn(
-          "group/action relative flex w-full items-center gap-3",
-          "px-5 py-2.5",
-          "font-sans text-display text-xs tracking-[0.1em]",
+          "group/action relative flex min-h-10 w-full items-center gap-3 rounded-xl px-3 py-2",
+          collapsed && "lg:justify-center lg:gap-0 lg:px-0",
+          "font-sans text-sm font-medium tracking-normal",
           "whitespace-nowrap transition-colors cursor-pointer",
-          "focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-midground",
+          "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary",
           busy
-            ? "text-midground"
-            : "text-text-secondary hover:text-midground",
+            ? "bg-primary/10 text-primary"
+            : "text-text-secondary hover:bg-muted/70 hover:text-foreground",
           "disabled:text-text-disabled disabled:cursor-not-allowed",
         )}
       >
@@ -1181,28 +1180,23 @@ function SystemActionButton({
         ) : (
           <Icon
             className={cn(
-              "h-3.5 w-3.5 shrink-0",
+              "h-4 w-4 shrink-0",
               isActionRunning && !spin && "animate-pulse",
             )}
           />
         )}
 
         <span className={cn(
-          "truncate transition-opacity duration-300",
-          collapsed ? "lg:opacity-0" : "lg:opacity-100",
+          "min-w-0 truncate transition-[width,opacity] duration-200",
+          collapsed ? "lg:w-0 lg:opacity-0" : "lg:w-auto lg:opacity-100",
         )}>
           {displayLabel}
         </span>
 
-        <span
-          aria-hidden
-          className="absolute inset-y-0.5 left-1.5 right-1.5 bg-midground opacity-0 pointer-events-none transition-opacity duration-200 group-hover/action:opacity-5"
-        />
-
         {busy && (
           <span
             aria-hidden
-            className="absolute left-0 top-0 bottom-0 w-px bg-midground"
+            className="absolute left-1.5 top-1/2 h-4 w-1 -translate-y-1/2 rounded-full bg-primary"
           />
         )}
       </button>
@@ -1338,8 +1332,8 @@ function SidebarTooltip({ anchor, label, warmRef }: SidebarTooltipProps) {
       className={cn(
         "fixed z-[100] pointer-events-none",
         "px-2 py-1",
-        "bg-background-base border border-current/20 shadow-lg",
-        "font-sans text-display text-xs tracking-[0.1em] text-midground uppercase",
+        "bg-background-base border border-border rounded-md shadow-md",
+        "font-sans text-xs font-medium tracking-normal text-midground",
       )}
       style={{
         top: rect.top + rect.height / 2,

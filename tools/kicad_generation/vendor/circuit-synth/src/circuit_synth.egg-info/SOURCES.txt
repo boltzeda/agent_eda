@@ -61,16 +61,6 @@ src/circuit_synth/core/simple_pin_access.py
 src/circuit_synth/core/source_ref_rewriter.py
 src/circuit_synth/core/symbol_cache.py
 src/circuit_synth/core/logging/__init__.py
-src/circuit_synth/data/templates/base_circuits/led_blinker.py
-src/circuit_synth/data/templates/base_circuits/minimal.py
-src/circuit_synth/data/templates/base_circuits/resistor_divider.py
-src/circuit_synth/data/templates/base_circuits/voltage_regulator.py
-src/circuit_synth/data/templates/example_circuits/esp32_dev_board.py
-src/circuit_synth/data/templates/example_circuits/power_supply_module.py
-src/circuit_synth/data/templates/example_circuits/stm32_minimal.py
-src/circuit_synth/data/templates/example_circuits/usb_c_basic.py
-src/circuit_synth/data/tools/update_examples_with_stock.py
-src/circuit_synth/data/tools/ci-setup/setup_ci_symbols.py
 src/circuit_synth/debugging/__init__.py
 src/circuit_synth/debugging/analyzer.py
 src/circuit_synth/debugging/knowledge_base.py

@@ -28,6 +28,9 @@ import {
   Pencil,
   Check,
   Archive,
+  Activity,
+  Layers3,
+  MessagesSquare,
 } from "lucide-react";
 import { api } from "@/lib/api";
 import { formatSessionPruneResult } from "@/lib/session-prune";
@@ -1589,18 +1592,20 @@ export default function SessionsPage() {
           if (!pruning) setPruneOpen(open);
         }}
       >
-        <DialogContent className="max-w-sm">
-          <DialogHeader>
-            <DialogTitle>Prune old sessions</DialogTitle>
-            <DialogDescription>
+        <DialogContent className="max-w-sm overflow-hidden rounded-2xl border-0 bg-card p-0 shadow-xl">
+          <DialogHeader className="gap-2 border-0 px-6 pb-2 pt-6">
+            <DialogTitle className="font-sans text-lg font-semibold normal-case tracking-normal text-foreground">
+              Prune old sessions
+            </DialogTitle>
+            <DialogDescription className="font-sans text-sm leading-6 text-muted-foreground">
               Permanently remove archived sessions whose last activity is older
               than the given number of days. Active sessions are never pruned.
             </DialogDescription>
           </DialogHeader>
-          <div className="flex flex-col gap-1.5">
+          <div className="flex flex-col gap-2 px-6 pb-5 pt-4">
             <label
               htmlFor="prune-days"
-              className="text-xs font-medium text-muted-foreground"
+              className="text-sm font-medium text-foreground"
             >
               Older than (days)
             </label>
@@ -1616,11 +1621,12 @@ export default function SessionsPage() {
               disabled={pruning}
             />
           </div>
-          <DialogFooter>
+          <DialogFooter className="gap-3 bg-muted/40 px-6 py-4">
             <Button
               outlined
               onClick={() => setPruneOpen(false)}
               disabled={pruning}
+              className="font-sans text-sm font-medium normal-case tracking-normal"
             >
               {t.common.cancel}
             </Button>
@@ -1628,7 +1634,7 @@ export default function SessionsPage() {
               destructive
               onClick={() => void handlePrune()}
               disabled={pruning}
-              className="gap-1.5"
+              className="gap-1.5 font-sans text-sm font-semibold normal-case tracking-normal"
             >
               {pruning && <Spinner className="text-sm" />}
               Prune
@@ -1638,39 +1644,69 @@ export default function SessionsPage() {
       </Dialog>
 
       {stats && (
-        <div className="flex flex-wrap items-center gap-x-6 gap-y-2 border border-border bg-background-base/40 px-4 py-3">
-          <div className="flex flex-col">
-            <span className="text-lg font-semibold tabular-nums leading-none">
-              {stats.total}
-            </span>
-            <span className="text-xs text-muted-foreground">Total</span>
-          </div>
-          <div className="flex flex-col">
-            <span className="text-lg font-semibold tabular-nums leading-none text-success">
-              {stats.active_store}
-            </span>
-            <span className="text-xs text-muted-foreground">Active in store</span>
-          </div>
-          <div className="flex flex-col">
-            <span className="text-lg font-semibold tabular-nums leading-none">
-              {stats.archived}
-            </span>
-            <span className="text-xs text-muted-foreground">Archived</span>
-          </div>
-          <div className="flex flex-col">
-            <span className="text-lg font-semibold tabular-nums leading-none">
-              {stats.messages}
-            </span>
-            <span className="text-xs text-muted-foreground">Messages</span>
-          </div>
-          {Object.keys(stats.by_source).length > 0 && (
-            <div className="flex flex-col">
-              <span className="text-lg font-semibold tabular-nums leading-none">
-                {Object.keys(stats.by_source).length}
-              </span>
-              <span className="text-xs text-muted-foreground">Sources</span>
+        <div
+          aria-label="Session statistics"
+          className="grid grid-cols-2 gap-3 sm:grid-cols-3 xl:grid-cols-5"
+        >
+          {[
+            {
+              label: "Total sessions",
+              value: stats.total,
+              detail: "All saved conversations",
+              icon: Database,
+              iconClass: "bg-primary/10 text-primary",
+            },
+            {
+              label: "Active in store",
+              value: stats.active_store,
+              detail: "In the active session store",
+              icon: Activity,
+              iconClass: "bg-success/10 text-success",
+            },
+            {
+              label: "Archived",
+              value: stats.archived,
+              detail: "Archived conversations",
+              icon: Archive,
+              iconClass: "bg-warning/10 text-warning",
+            },
+            {
+              label: "Messages",
+              value: stats.messages,
+              detail: "Across all sessions",
+              icon: MessagesSquare,
+              iconClass: "bg-primary/10 text-primary",
+            },
+            {
+              label: "Sources",
+              value: Object.keys(stats.by_source).length,
+              detail: "Distinct session sources",
+              icon: Layers3,
+              iconClass: "bg-accent/10 text-accent-foreground",
+            },
+          ].map(({ label, value, detail, icon: Icon, iconClass }) => (
+            <div
+              key={label}
+              className="flex min-h-36 flex-col justify-between gap-5 rounded-xl border border-border bg-background-base/60 p-4 shadow-sm transition-shadow hover:shadow-md sm:p-5"
+            >
+              <div className="flex items-center justify-between gap-3">
+                <span className="text-sm font-medium text-muted-foreground">
+                  {label}
+                </span>
+                <span
+                  className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-lg ${iconClass}`}
+                >
+                  <Icon aria-hidden="true" className="h-4 w-4" />
+                </span>
+              </div>
+              <div>
+                <p className="text-3xl font-semibold leading-none tracking-tight tabular-nums text-foreground">
+                  {Number.isFinite(value) ? value.toLocaleString() : "—"}
+                </p>
+                <p className="mt-2 text-xs text-muted-foreground">{detail}</p>
+              </div>
             </div>
-          )}
+          ))}
         </div>
       )}
 

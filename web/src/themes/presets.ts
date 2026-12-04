@@ -20,9 +20,9 @@ import type { DashboardTheme, ThemePalette, ThemeTypography, ThemeLayout } from 
 // Shared typography / layout presets
 // ---------------------------------------------------------------------------
 
-/** Default system stack — neutral, safe fallback for every platform. */
+/** Material-inspired sans stack used as the default and theme fallback. */
 const SYSTEM_SANS =
-  'system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif';
+  '"Roboto", "Helvetica Neue", Arial, sans-serif';
 const SYSTEM_MONO =
   'ui-monospace, "SF Mono", "Cascadia Mono", Menlo, Consolas, monospace';
 
@@ -35,7 +35,7 @@ const DEFAULT_TYPOGRAPHY: ThemeTypography = {
 };
 
 const DEFAULT_LAYOUT: ThemeLayout = {
-  radius: "0.5rem",
+  radius: "0.75rem",
   density: "comfortable",
 };
 
@@ -67,18 +67,85 @@ export function webPresetFromShared(
 
 export const defaultTheme: DashboardTheme = {
   name: "default",
-  label: "Hermes Teal",
-  description: "Classic dark teal — the canonical Hermes look",
+  label: "Agent EDA Black",
+  description: "Black Material surfaces with violet accents inspired by the logo",
   palette: {
-    background: { hex: "#041c1c", alpha: 1 },
-    midground: { hex: "#ffe6cb", alpha: 1 },
+    background: { hex: "#08060D", alpha: 1 },
+    midground: { hex: "#F4EEFF", alpha: 1 },
     foreground: { hex: "#ffffff", alpha: 0 },
-    warmGlow: "rgba(255, 189, 56, 0.35)",
-    noiseOpacity: 1,
+    warmGlow: "rgba(168, 85, 247, 0.2)",
+    noiseOpacity: 0,
   },
-  typography: DEFAULT_TYPOGRAPHY,
+  typography: {
+    ...DEFAULT_TYPOGRAPHY,
+    fontSans: '"Roboto", "Helvetica Neue", Arial, sans-serif',
+    lineHeight: "1.5",
+    fontUrl:
+      "https://fonts.googleapis.com/css2?family=Roboto:wght@400;500;600;700&display=swap",
+  },
   layout: DEFAULT_LAYOUT,
-  terminalBackground: "#000000",
+  componentStyles: {
+    card: {
+      background: "#14101B",
+      boxShadow:
+        "0 2px 8px rgba(0, 0, 0, 0.32), 0 1px 2px rgba(0, 0, 0, 0.22)",
+    },
+    header: { background: "#08060D" },
+    sidebar: { background: "#100B17" },
+  },
+  colorOverrides: {
+    card: "#14101B",
+    cardForeground: "#F4EEFF",
+    popover: "#17121F",
+    popoverForeground: "#F4EEFF",
+    primary: "#A855F7",
+    primaryForeground: "#110719",
+    secondary: "#21182B",
+    secondaryForeground: "#F4EEFF",
+    muted: "#1C1524",
+    mutedForeground: "#C2B2D2",
+    accent: "#2D1C3C",
+    accentForeground: "#F4EEFF",
+    border: "rgba(183, 122, 255, 0.2)",
+    input: "rgba(183, 122, 255, 0.28)",
+    ring: "#B77AFF",
+  },
+  customCSS: `
+    button.bg-midground:not(:disabled) {
+      background-image: none;
+      background-color: #A855F7;
+      color: #110719;
+      box-shadow: 0 1px 3px rgba(0, 0, 0, 0.3);
+    }
+    button.bg-midground:not(:disabled):hover {
+      background-color: #B266FF;
+      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.36);
+    }
+    button {
+      font-family: var(--theme-font-sans);
+      letter-spacing: 0.01em;
+      text-transform: none;
+    }
+    button .arc-border {
+      display: none;
+    }
+    .font-expanded,
+    .font-mondwest,
+    .font-compressed {
+      font-family: var(--theme-font-sans);
+    }
+    .text-display {
+      text-transform: none;
+      letter-spacing: 0.01em;
+    }
+  `,
+  seriesColors: {
+    inputTokenAccent: "#B77AFF",
+    outputTokenAccent: "#A855F7",
+  },
+  swatchColors: ["#08060D", "#5B09B1", "#A855F7"],
+  terminalBackground: "#08060D",
+  terminalForeground: "#F4EEFF",
 };
 
 export const midnightTheme: DashboardTheme = {
@@ -228,17 +295,17 @@ export const nousBlueTheme: DashboardTheme = {
  * dashboard scales up. For users who find the default 15px UI too dense.
  */
 export const defaultLargeTheme: DashboardTheme = {
+  ...defaultTheme,
   name: "default-large",
-  label: "Hermes Teal (Large)",
-  description: "Hermes Teal with bigger fonts and roomier spacing",
-  palette: defaultTheme.palette,
+  label: "Agent EDA Black (Large)",
+  description: "Black Material surfaces with bigger fonts and roomier spacing",
   typography: {
-    ...DEFAULT_TYPOGRAPHY,
+    ...defaultTheme.typography,
     baseSize: "18px",
     lineHeight: "1.65",
   },
   layout: {
-    ...DEFAULT_LAYOUT,
+    ...defaultTheme.layout,
     density: "spacious",
   },
 };

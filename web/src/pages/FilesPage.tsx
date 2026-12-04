@@ -14,9 +14,11 @@ import {
   FolderOpen,
   FolderPlus,
   RefreshCw,
+  Search,
   Trash2,
   Unlink,
   Upload,
+  X,
 } from "lucide-react";
 import { Badge } from "@nous-research/ui/ui/components/badge";
 import { Button } from "@nous-research/ui/ui/components/button";
@@ -85,6 +87,7 @@ export default function FilesPage() {
   const dragDepthRef = useRef(0);
   const [currentPath, setCurrentPath] = useState<string | undefined>(undefined);
   const [pathInput, setPathInput] = useState("");
+  const [fileSearch, setFileSearch] = useState("");
   const [listing, setListing] = useState<ManagedFilesResponse | null>(null);
   const [loading, setLoading] = useState(false);
   const [uploading, setUploading] = useState(false);
@@ -100,6 +103,10 @@ export default function FilesPage() {
   const canChangePath = listing?.can_change_path ?? false;
   const canUpload = Boolean(activePath) && !uploading;
   const headerPath = displayPath(listing?.locked_root ?? listing?.path ?? currentPath);
+  const normalizedSearch = fileSearch.trim().toLowerCase();
+  const filteredEntries = listing?.entries.filter((entry) =>
+    entry.name.toLowerCase().includes(normalizedSearch),
+  ) ?? [];
 
   const load = useCallback(
     async (path = currentPath) => {
@@ -128,9 +135,13 @@ export default function FilesPage() {
 
   useLayoutEffect(() => {
     setAfterTitle(
-      <Badge tone="outline" className="max-w-[22rem] truncate text-xs" title={headerPath}>
-        {headerPath}
-      </Badge>,
+      <span
+        className="inline-flex max-w-[22rem] min-w-0 items-center gap-2 truncate rounded-full border border-border/70 bg-background/70 px-3 py-1 text-xs font-medium text-text-secondary shadow-sm"
+        title={headerPath}
+      >
+        <Folder className="h-3.5 w-3.5 shrink-0 text-text-tertiary" />
+        <span className="truncate">{headerPath}</span>
+      </span>,
     );
     setEnd(
       <div className="flex items-center gap-2">
@@ -367,6 +378,35 @@ export default function FilesPage() {
             </div>
           )}
 
+          <div className="flex min-w-[42rem] items-center justify-between gap-4 border-b border-border px-4 py-3">
+            <span className="text-sm font-medium text-foreground">Files</span>
+            <div className="relative w-full max-w-sm">
+              <Search
+                aria-hidden="true"
+                className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground"
+              />
+              <Input
+                value={fileSearch}
+                onChange={(event) => setFileSearch(event.target.value)}
+                aria-label="Search files by name"
+                placeholder="Search files by name"
+                className="h-10 rounded-xl border-border/70 bg-background/60 pl-10 pr-10 text-sm shadow-sm transition placeholder:text-muted-foreground focus-visible:ring-2 focus-visible:ring-primary/30"
+              />
+              {fileSearch && (
+                <Button
+                  ghost
+                  size="icon"
+                  type="button"
+                  onClick={() => setFileSearch("")}
+                  aria-label="Clear file search"
+                  className="absolute right-1 top-1/2 h-8 w-8 -translate-y-1/2 text-muted-foreground hover:text-foreground"
+                >
+                  <X />
+                </Button>
+              )}
+            </div>
+          </div>
+
           <div className="grid min-w-[42rem] grid-cols-[minmax(12rem,1fr)_7rem_10rem_5.5rem] items-center gap-3 border-b border-border px-4 py-2 text-xs font-semibold uppercase tracking-[0.08em] text-text-tertiary">
             <span>Name</span>
             <span>Size</span>
@@ -397,8 +437,12 @@ export default function FilesPage() {
             </div>
           ) : listing && listing.entries.length === 0 ? (
             <div className="py-12 text-center text-sm text-muted-foreground">No files</div>
+          ) : listing && filteredEntries.length === 0 ? (
+            <div className="py-12 text-center text-sm text-muted-foreground">
+              No files match "{fileSearch.trim()}"
+            </div>
           ) : (
-            listing?.entries.map((entry) => (
+            filteredEntries.map((entry) => (
               <div
                 key={entry.path}
                 className="grid min-w-[42rem] grid-cols-[minmax(12rem,1fr)_7rem_10rem_5.5rem] items-center gap-3 border-b border-border/60 px-4 py-2 text-sm last:border-b-0 hover:bg-background/35"

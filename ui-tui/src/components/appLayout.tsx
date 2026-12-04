@@ -186,10 +186,8 @@ const TranscriptPane = memo(function TranscriptPane({
     return -1
   }, [transcript.historyItems])
 
-  // Index of the first user-role message; every later user message gets a
-  // small dash above it so multi-turn transcripts visually segment by
-  // turn. -1 when no user message has been sent yet → no separator ever
-  // renders.
+  // Index of the first user-role message; later user messages get a subtle
+  // divider so multi-turn transcripts stay easy to scan.
   const firstUserIdx = useMemo(
     () => transcript.historyItems.findIndex(m => m.role === 'user'),
     [transcript.historyItems]
@@ -213,7 +211,9 @@ const TranscriptPane = memo(function TranscriptPane({
         <Box flexDirection="column" key={row.key} ref={transcript.virtualHistory.measureRef(row.key)}>
           {row.msg.role === 'user' && firstUserIdx >= 0 && row.index > firstUserIdx && (
             <Box marginTop={1}>
-              <Text color={ui.theme.color.border}>───</Text>
+              <Text color={ui.theme.color.border}>
+                {'─'.repeat(Math.max(1, Math.min(bodyCols, composer.cols) - 2))}
+              </Text>
             </Box>
           )}
 
@@ -379,7 +379,12 @@ const ComposerPane = memo(function ComposerPane({
 
   const promptWidth = composerPromptWidth(promptText)
   const promptBlank = ' '.repeat(promptWidth)
-  const inputColumns = stableComposerColumns(composer.cols, promptWidth, TERMUX_TUI_MODE)
+  const fieldWidth = Math.max(1, composer.cols - 2)
+  const cardInsets = 4
+  const hasFieldCard = fieldWidth >= promptWidth + cardInsets + 4
+  const fieldInsets = hasFieldCard ? cardInsets : 0
+  const fieldContentWidth = Math.max(1, fieldWidth - fieldInsets)
+  const inputColumns = stableComposerColumns(composer.cols - fieldInsets, promptWidth, TERMUX_TUI_MODE)
   // A paste expanded for editing can be taller than the screen: show a window
   // of rows that follows the cursor instead of pushing it off the bottom.
   const inputSel = useStore($inputSelection)
@@ -388,7 +393,13 @@ const ComposerPane = memo(function ComposerPane({
     height: inputHeight,
     rows: inputRows,
     scroll: inputScroll
-  } = composerViewport(composer.input, inputSel, inputColumns, composer.pasteHint === 'collapse', composer.pagerPageSize)
+  } = composerViewport(
+    composer.input,
+    inputSel,
+    inputColumns,
+    composer.pasteHint === 'collapse',
+    composer.pagerPageSize
+  )
 
   const inputMouseRef = useRef<null | TextInputMouseApi>(null)
 
@@ -490,68 +501,76 @@ const ComposerPane = memo(function ComposerPane({
 
         {!isBlocked && (
           <>
-            {composer.inputBuf.map((line, i) => (
-              <Box key={i}>
+            <Box
+              backgroundColor={hasFieldCard ? ui.theme.color.completionBg : undefined}
+              borderColor={hasFieldCard ? ui.theme.color.primary : undefined}
+              borderStyle={hasFieldCard ? 'round' : undefined}
+              flexDirection="column"
+              paddingX={hasFieldCard ? 1 : 0}
+              width={fieldWidth}
+            >
+              {composer.inputBuf.map((line, i) => (
+                <Box key={i}>
+                  <Box width={promptWidth}>
+                    {i === 0 ? (
+                      <PromptPrefix color={ui.theme.color.muted} promptText={promptText} width={promptWidth} />
+                    ) : (
+                      <Text color={ui.theme.color.muted}>{promptBlank}</Text>
+                    )}
+                  </Box>
+
+                  <Text color={ui.theme.color.text}>{line || ' '}</Text>
+                </Box>
+              ))}
+
+              <Box
+                onMouseDown={captureInputDrag}
+                onMouseDrag={dragFromPromptRow}
+                onMouseUp={endInputDrag}
+                position="relative"
+                width={fieldContentWidth}
+              >
                 <Box width={promptWidth}>
-                  {i === 0 ? (
-                    <PromptPrefix color={ui.theme.color.muted} promptText={promptText} width={promptWidth} />
+                  {sh ? (
+                    <PromptPrefix color={ui.theme.color.shellDollar} promptText={promptText} width={promptWidth} />
+                  ) : composer.inputBuf.length ? (
+                    <Text color={ui.theme.color.prompt}>{promptBlank}</Text>
                   ) : (
-                    <Text color={ui.theme.color.muted}>{promptBlank}</Text>
+                    <PromptPrefix bold color={ui.theme.color.prompt} promptText={promptText} width={promptWidth} />
                   )}
                 </Box>
 
-                <Text color={ui.theme.color.text}>{line || ' '}</Text>
-              </Box>
-            ))}
+                <Box flexGrow={0} flexShrink={0} height={inputRows} overflow="hidden" width={inputColumns}>
+                  <Box flexShrink={0} height={inputHeight} marginTop={-inputScroll} width={inputColumns}>
+                    {/* Reserve the transcript scrollbar gutter too so typing never rewraps when the scrollbar column repaints. */}
+                    <TextInput
+                      accentColor={ui.theme.color.accent}
+                      color={ui.theme.color.text}
+                      columns={inputColumns}
+                      cursorSnapshotRef={cursorSnapshotRef}
+                      mouseApiRef={inputMouseRef}
+                      onChange={composer.updateInput}
+                      onPaste={composer.handleTextPaste}
+                      onSubmit={composer.submit}
+                      placeholder={composerHint(voicePartial, composer.empty, ui.busy ? T.composer.interruptHint : '')}
+                      // Exactly the "(and N more toolsets…)" tone. `muted` is a
+                      // MID-luminance family tone, so it reads receded on both
+                      // poles even when polarity detection is wrong (transparent
+                      // terminals lie about their background); anything blended
+                      // toward the resolved surface inherits that wrong polarity.
+                      placeholderColor={ui.theme.color.muted}
+                      value={composer.input}
+                      voiceRecordKey={composer.voiceRecordKey}
+                    />
+                  </Box>
+                </Box>
 
-            <Box
-              onMouseDown={captureInputDrag}
-              onMouseDrag={dragFromPromptRow}
-              onMouseUp={endInputDrag}
-              position="relative"
-              width={Math.max(1, composer.cols - 2)}
-            >
-              <Box width={promptWidth}>
-                {sh ? (
-                  <PromptPrefix color={ui.theme.color.shellDollar} promptText={promptText} width={promptWidth} />
-                ) : composer.inputBuf.length ? (
-                  <Text color={ui.theme.color.prompt}>{promptBlank}</Text>
-                ) : (
-                  <PromptPrefix bold color={ui.theme.color.prompt} promptText={promptText} width={promptWidth} />
-                )}
-              </Box>
-
-              <Box flexGrow={0} flexShrink={0} height={inputRows} overflow="hidden" width={inputColumns}>
-                <Box flexShrink={0} height={inputHeight} marginTop={-inputScroll} width={inputColumns}>
-                {/* Reserve the transcript scrollbar gutter too so typing never rewraps when the scrollbar column repaints. */}
-                <TextInput
-                  accentColor={ui.theme.color.accent}
-                  color={ui.theme.color.text}
-                  columns={inputColumns}
-                  cursorSnapshotRef={cursorSnapshotRef}
-                  mouseApiRef={inputMouseRef}
-                  onChange={composer.updateInput}
-                  onPaste={composer.handleTextPaste}
-                  onSubmit={composer.submit}
-                  placeholder={composerHint(voicePartial, composer.empty, ui.busy ? T.composer.interruptHint : '')}
-                  // Exactly the "(and N more toolsets…)" tone. `muted` is a
-                  // MID-luminance family tone, so it reads receded on both
-                  // poles even when polarity detection is wrong (transparent
-                  // terminals lie about their background); anything blended
-                  // toward the resolved surface inherits that wrong polarity.
-                  placeholderColor={ui.theme.color.muted}
-                  value={composer.input}
-                  voiceRecordKey={composer.voiceRecordKey}
-                />
+                <Box position="absolute" right={0}>
+                  <GoodVibesHeart t={ui.theme} tick={status.goodVibesTick} />
                 </Box>
               </Box>
-
-              <Box position="absolute" right={0}>
-                <GoodVibesHeart t={ui.theme} tick={status.goodVibesTick} />
-              </Box>
             </Box>
-
-            <PasteHint hint={composer.pasteHint} indent={promptWidth} t={ui.theme} />
+            <PasteHint hint={composer.pasteHint} indent={promptWidth + (hasFieldCard ? 2 : 0)} t={ui.theme} />
           </>
         )}
       </Box>

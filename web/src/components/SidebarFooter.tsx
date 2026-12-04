@@ -12,14 +12,13 @@ export function SidebarFooter({ status }: SidebarFooterProps) {
       className={cn(
         "flex shrink-0 items-center justify-between gap-2",
         "px-5 py-2.5",
-        "border-t border-current/10",
       )}
     >
       <PluginSlot
         name="footer-left"
         fallback={
           <Typography
-            className="font-mono-ui text-xs tabular-nums tracking-[0.08em] text-text-tertiary lowercase"
+            className="font-mono-ui text-xs tabular-nums tracking-normal text-text-tertiary"
           >
             {status?.version != null ? `v${status.version}` : "—"}
           </Typography>
@@ -34,9 +33,9 @@ export function SidebarFooter({ status }: SidebarFooterProps) {
             target="_blank"
             rel="noopener noreferrer"
             className={cn(
-              "font-sans text-display text-xs tracking-[0.12em] text-midground",
+              "font-sans text-xs font-medium normal-case tracking-normal text-text-secondary",
               "inline-flex items-center min-h-[24px]",
-              "transition-opacity hover:opacity-90",
+              "transition-colors hover:text-foreground",
               "focus-visible:rounded-sm focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-midground/40",
             )}
           >

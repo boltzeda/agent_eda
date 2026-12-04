@@ -291,9 +291,9 @@ function injectFontStylesheet(url: string | undefined) {
   if (!url || typeof document === "undefined") return;
   if (INJECTED_FONT_URLS.has(url)) return;
   // Also skip if the page already has this href (e.g. SSR'd or persisted).
-  const existing = document.querySelector<HTMLLinkElement>(
-    `link[rel="stylesheet"][href="${CSS.escape(url)}"]`,
-  );
+  const existing = Array.from(
+    document.querySelectorAll<HTMLLinkElement>('link[rel="stylesheet"]'),
+  ).find((link) => link.href === url || link.getAttribute("href") === url);
   if (existing) {
     INJECTED_FONT_URLS.add(url);
     return;
@@ -448,27 +448,17 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
     return valid;
   });
 
-  // Resolve a theme name to a full DashboardTheme, falling back to default
-  // only when neither a built-in nor a user theme is found.
-  const resolveTheme = useCallback(
-    (name: string): DashboardTheme => {
-      return (
-        BUILTIN_THEMES[name] ??
-        userThemeDefs[name] ??
-        defaultTheme
-      );
-    },
-    [userThemeDefs],
-  );
+  const activeTheme =
+    BUILTIN_THEMES[themeName] ?? userThemeDefs[themeName] ?? defaultTheme;
 
   // Apply the active theme (and re-assert the font override at its tail)
-  // whenever the theme, the resolver, OR the font override changes. Folding
+  // whenever the theme or font override changes. Folding
   // font into the same effect means clearing the override re-runs applyTheme,
   // which restores the theme's own font; setting it re-asserts the override.
   useEffect(() => {
     _ACTIVE_FONT_OVERRIDE = fontId;
-    applyTheme(resolveTheme(themeName));
-  }, [themeName, resolveTheme, fontId]);
+    applyTheme(activeTheme);
+  }, [activeTheme, fontId]);
 
   // Load server-side themes (built-ins + user YAMLs) once on mount.
   useEffect(() => {
@@ -569,7 +559,7 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
 
   const value = useMemo<ThemeContextValue>(
     () => ({
-      theme: resolveTheme(themeName),
+      theme: activeTheme,
       themeName,
       availableThemes,
       setTheme,
@@ -577,7 +567,7 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
       fontChoices: FONT_CHOICES,
       setFont,
     }),
-    [themeName, availableThemes, setTheme, resolveTheme, fontId, setFont],
+    [themeName, availableThemes, setTheme, activeTheme, fontId, setFont],
   );
 
   return <ThemeContext.Provider value={value}>{children}</ThemeContext.Provider>;

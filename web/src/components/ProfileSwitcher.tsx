@@ -37,15 +37,15 @@ export function ProfileSwitcher({ collapsed }: ProfileSwitcherProps) {
   return (
     <div
       className={cn(
-        "flex items-center gap-2 border-b border-current/10 px-3 py-2",
-        collapsed && "lg:justify-center lg:px-0",
+        "mx-2 mb-2 flex items-center gap-2 rounded-xl bg-muted/55 px-3 py-2",
+        collapsed && "lg:mx-auto lg:w-10 lg:justify-center lg:px-0",
       )}
       title={managingLabel}
     >
       <Users
         className={cn(
-          "h-3.5 w-3.5 shrink-0",
-          isOther ? "text-amber-300" : "text-text-tertiary",
+          "h-4 w-4 shrink-0",
+          isOther ? "text-warning" : "text-text-tertiary",
         )}
       />
 
@@ -53,12 +53,12 @@ export function ProfileSwitcher({ collapsed }: ProfileSwitcherProps) {
         className={cn(
           "min-w-0 flex-1",
           collapsed && "lg:hidden",
-          "[&_button]:h-7 [&_button]:border-border [&_button]:bg-background [&_button]:px-2 [&_button]:text-xs",
+          "[&_button]:h-9 [&_button]:rounded-lg [&_button]:border-0 [&_button]:bg-background-base [&_button]:px-2 [&_button]:text-xs [&_button]:shadow-none",
           "[&_button]:font-sans [&_button]:normal-case [&_button]:tracking-normal",
           "[&_[role=listbox]>div]:font-sans [&_[role=listbox]>div]:text-xs",
           "[&_[role=listbox]>div]:normal-case [&_[role=listbox]>div]:tracking-normal",
           isOther &&
-            "[&_button]:border-amber-500/50 [&_button]:text-amber-300",
+            "[&_button]:bg-warning/10 [&_button]:text-warning",
         )}
         id="hermes-profile-switcher"
         onValueChange={setProfile}

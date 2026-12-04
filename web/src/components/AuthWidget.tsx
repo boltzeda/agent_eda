@@ -83,7 +83,7 @@ export function AuthWidget({ className }: AuthWidgetProps) {
     return (
       <div
         className={cn(
-          "px-5 py-2 text-[0.65rem] tracking-[0.05em] text-muted-foreground/70",
+          "px-4 py-2 text-xs text-muted-foreground/70",
           className,
         )}
       >
@@ -98,7 +98,7 @@ export function AuthWidget({ className }: AuthWidgetProps) {
     return (
       <div
         className={cn(
-          "h-9 px-5 py-2 text-[0.65rem] text-muted-foreground/40",
+          "h-9 px-4 py-2 text-xs text-muted-foreground/40",
           className,
         )}
         aria-busy="true"
@@ -121,9 +121,8 @@ export function AuthWidget({ className }: AuthWidgetProps) {
     <div
       className={cn(
         "flex shrink-0 items-center justify-between gap-2",
-        "px-5 py-2",
-        "border-t border-current/10",
-        "text-[0.65rem] tracking-[0.05em]",
+        "px-4 py-2",
+        "font-sans text-xs",
         className,
       )}
       role="status"
@@ -141,7 +140,7 @@ export function AuthWidget({ className }: AuthWidgetProps) {
         type="button"
         onClick={handleLogout}
         className={cn(
-          "shrink-0 rounded p-1.5 text-muted-foreground/70",
+          "shrink-0 rounded-lg p-1.5 text-muted-foreground/70",
           "min-h-[24px] min-w-[24px]",
           "transition-colors hover:bg-current/10 hover:text-foreground",
           "focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-current/40",
