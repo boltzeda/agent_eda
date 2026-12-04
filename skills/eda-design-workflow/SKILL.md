@@ -3,6 +3,9 @@ name: eda-design-workflow
 description: Guide circuit design through verified PCB deliverables.
 version: 1.0.0
 author: BoltzPCB
+license: LicenseRef-Unverified
+platforms: [linux, macos, windows]
+tags: [electronics, circuit-design, workflow]
 ---
 
 # BoltzPCB design guidance
@@ -41,6 +44,7 @@ for directly calling another tool.
 | Component evidence and libraries | `component-validation`, `datasheet-to-component`, `kicad-library-finder`, `kicad-library-generator` | Datasheet preparation/parsing, schema validation, library find/generate |
 | Schematic | `kicad-schematic-generation` | `kicad_schematic_setup` if needed; `kicad_schematic_generate` |
 | Simulation and models | `circuit-simulation`, `model-acquisition` | Simulator and model-acquisition tools |
+| Firmware and virtual board | `firmware-emulator-workflow` | `firmware_tool` for parsing, validation, compilation, emulation and checks |
 | Placement and routing | `pcb-workflow`, relevant `hardware-specialists` | `pcb_workflow` stage calls |
 
 ## Suggested engineering checks
@@ -63,6 +67,11 @@ or checks not performed; generation success alone is not verification.
 connectivity. Document model-pin mappings and simulation-only substitutions; run
 analyses relevant to requirements and compare results against sourced acceptance
 criteria. Missing models or failed analyses remain unverified, not passed.
+   For requested firmware, use the reviewed schematic and pin mapping after
+   relevant schematic/ERC and circuit simulation checks where available. The
+   firmware skill describes manifest review, source, scenarios and emulation;
+   firmware emulation is separate from electrical circuit simulation. Do not
+   treat skipped or unavailable checks as passed or block independent tools.
 6. Placement: for board work, explain or record dimensions, layers, clearances,
 thermal, connector and mechanical constraints. Inspect the resulting native board
 and placement report.
@@ -75,6 +84,17 @@ Users may direct that checks be skipped or work proceed despite unresolved
 issues. Do not imply skipped checks passed; report the exact scope, consequences,
 unverified items, failures, artifact paths, and useful next step. Do not invent
 approval or tool results, and do not repeat approvals already given.
+
+## When a check finds a problem
+
+Explain the observed problem and its impact in plain language. Give a practical
+next step or possible correction, why it may help, and the evidence or missing
+measurements needed to choose it. Label an untested suggestion as a hypothesis,
+and distinguish a tool or model limitation from a proven design defect. Where
+appropriate, identify tradeoffs and check proposed component or wiring changes
+against the relevant datasheets and operating constraints. Apply and recheck a
+correction when it is within the authorized scope; otherwise present it for the
+user's decision. Report the outcome and any remaining uncertainty honestly.
 
 ## Library mapping evidence (optional)
 

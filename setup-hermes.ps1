@@ -115,6 +115,10 @@ if ($LASTEXITCODE -ne 0) { throw 'Agent-EDA tool-environment setup failed' }
 
 if ($RuntimeOnly) { exit 0 }
 
+Write-Host 'Preparing the isolated firmware toolchain...' -ForegroundColor Cyan
+& $bootPy.Trim() (Join-Path $repo 'tools/setup_firmware_environment.py')
+if ($LASTEXITCODE -ne 0) { throw 'Firmware setup failed; rerun setup after resolving the reported error.' }
+
 # Publish the launcher and persist its directory in the Windows User PATH.
 # Running this script as a child cannot update a parent PowerShell process, but
 # new terminals will inherit the registry-backed User PATH. The activation

@@ -43,6 +43,10 @@ Extract:
 - Power source and load
 - Environment (temperature, size, cost, volume, safety class)
 - Any hard constraints mentioned
+- Whether firmware is requested: capture target MCU, behavior, interfaces,
+  timing, toolchain, programming/debug interface and requested verification.
+  For firmware-only work, use existing reviewed hardware evidence when supplied;
+  do not require a new schematic or PCB. Hand off to `firmware-emulator-workflow`.
 
 ### 2. Derive Electrical Specifications
 Derive the following (do not ask unless truly impossible to estimate):

@@ -14,6 +14,7 @@ act/
 .venv/
 .venv
 tools/tool_environments/.agent-eda-tool-environments.json
+tools/tool_environments/firmware_workflow/
 .vscode/
 .env
 .op.env
@@ -72,6 +73,7 @@ node_modules
 !/website/package-lock.json
 !/scripts/whatsapp-bridge/package-lock.json
 !/plugins/platforms/photon/sidecar/package-lock.json
+!/tools/firmware_workflow/emulator/package-lock.json
 browser-use/
 agent-browser/
 # Private keys

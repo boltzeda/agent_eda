@@ -1,0 +1,4 @@
+{
+  "command": [],
+  "description": "Set command to an installed EmbedGym runner/bridge argv. The request JSON path is appended as the final argument."
+}

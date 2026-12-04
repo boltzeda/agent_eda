@@ -197,6 +197,12 @@ if [ "$runtime_only" = true ]; then
     exit 0
 fi
 
+echo -e "${CYAN}→${NC} Preparing the isolated firmware toolchain..."
+if ! "$boot_py" "$SCRIPT_DIR/tools/setup_firmware_environment.py"; then
+    echo -e "${RED}✗${NC} Firmware setup failed; rerun setup after resolving the reported error." >&2
+    exit 1
+fi
+
 # ============================================================================
 # Environment file
 # ============================================================================

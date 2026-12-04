@@ -1,0 +1,18 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://local.firmware-workflow/schemas/board.schema.json",
+  "title": "Firmware workflow board manifest",
+  "type": "object",
+  "required": ["schema_version", "application", "target", "board", "signals", "device_models"],
+  "properties": {
+    "schema_version": {"const": 1},
+    "application": {"type": "object", "required": ["name", "description"], "properties": {"name": {"type": "string"}, "description": {"type": "string"}}},
+    "target": {"type": "object", "required": ["profile", "fqbn", "framework"], "properties": {"profile": {"type": "string"}, "fqbn": {"type": "string"}, "framework": {"type": "string"}, "clock_hz": {"type": "integer", "minimum": 1}}},
+    "board": {"type": "object", "required": ["mcu"], "properties": {"mcu": {"type": "string"}, "schematic": {"type": "string"}, "clock_source": {"type": "string"}}},
+    "signals": {"type": "array", "items": {"$ref": "#/$defs/signal"}},
+    "buses": {"type": "array", "items": {"type": "object", "required": ["name", "protocol", "signals"], "properties": {"name": {"type": "string"}, "protocol": {"enum": ["i2c", "spi", "uart"]}, "signals": {"type": "object", "additionalProperties": {"type": "integer", "minimum": 0, "maximum": 19}}, "frequency_hz": {"type": "integer", "minimum": 1}}}},
+    "device_models": {"type": "array", "items": {"$ref": "peripheral-model.schema.json"}},
+    "reset_button": {"enum": ["none", "mcu_reset"]}
+  },
+  "$defs": {"signal": {"type": "object", "required": ["name", "role", "pin"], "properties": {"name": {"type": "string"}, "role": {"type": "string"}, "pin": {"oneOf": [{"type": "integer", "minimum": 0}, {"type": "string"}]}, "active_low": {"type": "boolean"}, "pull": {"type": "string"}, "initial_state": {"type": "boolean"}}}}
+}

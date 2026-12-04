@@ -1,0 +1,8 @@
+name: firmware_workflow
+version: 0.1.0
+description: "Independent firmware parsing, validation, compilation and emulation tools."
+author: BoltzPCB
+kind: standalone
+python_runtime: external
+provides_tools:
+  - firmware_tool

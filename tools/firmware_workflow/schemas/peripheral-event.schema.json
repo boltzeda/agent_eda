@@ -1,0 +1,20 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://local.firmware-workflow/schemas/peripheral-event.schema.json",
+  "title": "MCU-to-peripheral event",
+  "type": "object",
+  "required": ["schema_version", "time_us", "source", "kind", "interface", "operation", "endpoint", "data"],
+  "properties": {
+    "schema_version": {"const": 1},
+    "time_us": {"type": "integer", "minimum": 0},
+    "source": {"type": "string"},
+    "actor": {"type": "string"},
+    "kind": {"enum": ["pin", "bus"]},
+    "interface": {"enum": ["gpio", "uart", "i2c", "spi"]},
+    "operation": {"type": "string"},
+    "bus": {"type": "string"},
+    "endpoint": {"type": "object"},
+    "data": {"type": "object"}
+  },
+  "additionalProperties": false
+}

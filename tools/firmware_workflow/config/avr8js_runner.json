@@ -1,0 +1,5 @@
+{
+  "command": ["node", "backends/atmega328p_avr8js/run.cjs"],
+  "backend": "local-avr8js",
+  "description": "ATmega328P avr8js backend returning raw GPIO, USART, TWI/I2C, and SPI observations for the shared scenario checker; not EmbedGym or circuit-level simulation."
+}

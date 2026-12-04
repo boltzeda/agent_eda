@@ -1,0 +1,31 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://local.firmware-workflow/schemas/peripheral-model.schema.json",
+  "title": "Peripheral model instance",
+  "description": "A configured model instance; type-specific behavior is implemented by a module under models/ and its provenance is recorded in model_sources/.",
+  "type": "object",
+  "required": ["name", "type", "component"],
+  "properties": {
+    "name": {"type": "string"},
+    "type": {"enum": ["button", "led", "uln2803a", "dc_motor_load", "buzzer_load", "i2c_register_device", "bme280", "bmp280", "embedgym_bme280", "embedgym_bmp280", "embedgym_mpu6050", "embedgym_hcsr04", "embedgym_ds18b20", "embedgym_pa1616s", "spi_exchange_device"]},
+    "component": {"type": "string"},
+    "signal": {"type": "string"},
+    "trigger_signal": {"type": "string"},
+    "echo_signal": {"type": "string"},
+    "driver": {"type": "string"},
+    "channel": {"type": "integer", "minimum": 1, "maximum": 8},
+    "channels": {"type": "object", "additionalProperties": {"type": "string"}},
+    "input_active_level": {"type": "boolean"},
+    "forward_biased_when_sinking": {"type": "boolean"},
+    "address": {"type": "integer", "minimum": 0, "maximum": 127},
+    "bus": {"type": "string"},
+    "registers": {"type": "object", "additionalProperties": {"type": "integer", "minimum": 0, "maximum": 255}},
+    "response_bytes": {"type": "array", "items": {"type": "integer", "minimum": 0, "maximum": 255}},
+    "default_response": {"type": "integer", "minimum": 0, "maximum": 255},
+    "mode": {"enum": ["fixed", "echo"]},
+    "chip_select_signal": {"type": "string"},
+    "parameters": {"type": "object"},
+    "note": {"type": "string"}
+  },
+  "additionalProperties": true
+}

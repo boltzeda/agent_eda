@@ -1,0 +1,11 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://local.firmware-workflow/schemas/scenario.schema.json",
+  "title": "Firmware behavior scenario",
+  "type": "object",
+  "required": ["name", "stimuli"],
+  "properties": {
+    "name": {"type": "string"},
+    "stimuli": {"type": "array", "items": {"type": "object", "required": ["time_ms", "action", "target"], "properties": {"time_ms": {"type": "number", "minimum": 0}, "action": {"enum": ["do", "assert"]}, "target": {"type": "string"}, "equals": {}, "note": {"type": "string"}}, "additionalProperties": true}}
+  }
+}
