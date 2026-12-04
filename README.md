@@ -96,6 +96,15 @@ are kept in the profile, not in the Git checkout.
 
 ### Independent EDA tool environments
 
+The bundled EDA guidance is in `skills/eda/`: `intent-understanding`,
+`block-expansion`, `hardware-specialists`, `component-validation`,
+`datasheet-to-component`, `kicad-library-finder`, `kicad-library-generator`,
+`kicad-schematic-generation`, `circuit-simulation`, `model-acquisition`, and
+`pcb-workflow`. The overall design guidance is in `skills/eda-design-workflow/`.
+Skill instructions are distinct from the registered tools and their environments.
+Skills are synchronized to the active profile; existing user-customized skills
+and profiles that opted out of bundled skills are not automatically replaced.
+
 KiCad, datasheet, model-acquisition, and PCB tools are independent. Their
 requirements are tracked in `tools/*/requirements.txt` and their generated
 environments live in `tools/tool_environments/` (machine-local and untracked).
