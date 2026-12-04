@@ -67,13 +67,13 @@ export function webPresetFromShared(
 
 export const defaultTheme: DashboardTheme = {
   name: "default",
-  label: "Agent EDA Material",
-  description: "Light Material-inspired surfaces with indigo and violet accents",
+  label: "Agent EDA Black",
+  description: "Black Material surfaces with violet accents inspired by the logo",
   palette: {
-    background: { hex: "#f7f7ff", alpha: 1 },
-    midground: { hex: "#292544", alpha: 1 },
+    background: { hex: "#08060D", alpha: 1 },
+    midground: { hex: "#F4EEFF", alpha: 1 },
     foreground: { hex: "#ffffff", alpha: 0 },
-    warmGlow: "rgba(124, 58, 237, 0.22)",
+    warmGlow: "rgba(168, 85, 247, 0.2)",
     noiseOpacity: 0,
   },
   typography: {
@@ -86,40 +86,40 @@ export const defaultTheme: DashboardTheme = {
   layout: DEFAULT_LAYOUT,
   componentStyles: {
     card: {
-      background: "#ffffff",
+      background: "#14101B",
       boxShadow:
-        "0 2px 8px rgba(41, 37, 68, 0.06), 0 1px 2px rgba(41, 37, 68, 0.04)",
+        "0 2px 8px rgba(0, 0, 0, 0.32), 0 1px 2px rgba(0, 0, 0, 0.22)",
     },
-    header: { background: "#ffffff" },
-    sidebar: { background: "#ffffff" },
+    header: { background: "#08060D" },
+    sidebar: { background: "#100B17" },
   },
   colorOverrides: {
-    card: "#ffffff",
-    cardForeground: "#292544",
-    popover: "#ffffff",
-    popoverForeground: "#292544",
-    primary: "#4f46e5",
-    primaryForeground: "#ffffff",
-    secondary: "#efedff",
-    secondaryForeground: "#292544",
-    muted: "#f1f0fa",
-    mutedForeground: "#625e78",
-    accent: "#eceaff",
-    accentForeground: "#3730a3",
-    border: "rgba(79, 70, 229, 0.18)",
-    input: "rgba(79, 70, 229, 0.22)",
-    ring: "#4f46e5",
+    card: "#14101B",
+    cardForeground: "#F4EEFF",
+    popover: "#17121F",
+    popoverForeground: "#F4EEFF",
+    primary: "#A855F7",
+    primaryForeground: "#110719",
+    secondary: "#21182B",
+    secondaryForeground: "#F4EEFF",
+    muted: "#1C1524",
+    mutedForeground: "#C2B2D2",
+    accent: "#2D1C3C",
+    accentForeground: "#F4EEFF",
+    border: "rgba(183, 122, 255, 0.2)",
+    input: "rgba(183, 122, 255, 0.28)",
+    ring: "#B77AFF",
   },
   customCSS: `
     button.bg-midground:not(:disabled) {
       background-image: none;
-      background-color: #4f46e5;
-      color: #ffffff;
-      box-shadow: 0 1px 3px rgba(41, 37, 68, 0.18);
+      background-color: #A855F7;
+      color: #110719;
+      box-shadow: 0 1px 3px rgba(0, 0, 0, 0.3);
     }
     button.bg-midground:not(:disabled):hover {
-      background-color: #4338ca;
-      box-shadow: 0 2px 6px rgba(41, 37, 68, 0.2);
+      background-color: #B266FF;
+      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.36);
     }
     button {
       font-family: var(--theme-font-sans);
@@ -140,12 +140,12 @@ export const defaultTheme: DashboardTheme = {
     }
   `,
   seriesColors: {
-    inputTokenAccent: "#7c3aed",
-    outputTokenAccent: "#4f46e5",
+    inputTokenAccent: "#B77AFF",
+    outputTokenAccent: "#A855F7",
   },
-  swatchColors: ["#292544", "#7c3aed", "#f7f7ff"],
-  terminalBackground: "#f7f7ff",
-  terminalForeground: "#292544",
+  swatchColors: ["#08060D", "#5B09B1", "#A855F7"],
+  terminalBackground: "#08060D",
+  terminalForeground: "#F4EEFF",
 };
 
 export const midnightTheme: DashboardTheme = {
@@ -297,8 +297,8 @@ export const nousBlueTheme: DashboardTheme = {
 export const defaultLargeTheme: DashboardTheme = {
   ...defaultTheme,
   name: "default-large",
-  label: "Agent EDA Material (Large)",
-  description: "Agent EDA Material with bigger fonts and roomier spacing",
+  label: "Agent EDA Black (Large)",
+  description: "Black Material surfaces with bigger fonts and roomier spacing",
   typography: {
     ...defaultTheme.typography,
     baseSize: "18px",

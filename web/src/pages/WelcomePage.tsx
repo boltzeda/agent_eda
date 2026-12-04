@@ -54,8 +54,12 @@ export default function WelcomePage() {
             </div>
 
             <h1 className="mt-6 text-4xl font-semibold leading-[1.04] tracking-tight text-foreground sm:text-5xl lg:text-6xl">
-              Your AI work,
-              <span className="mt-1 block text-primary">all in one place.</span>
+              <span className="welcome-hero-gradient inline-block">
+                Your AI work,
+              </span>
+              <span className="welcome-hero-gradient mt-1 block">
+                all in one place.
+              </span>
             </h1>
 
             <p className="mt-5 max-w-lg text-base leading-relaxed text-muted-foreground sm:text-lg">
@@ -101,9 +105,12 @@ export default function WelcomePage() {
             >
               <div className="flex items-center justify-between gap-3 px-1 pb-4">
                 <div className="flex min-w-0 items-center gap-3">
-                  <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-primary text-primary-foreground shadow-sm">
-                    <Sparkles className="h-5 w-5" />
-                  </span>
+                  <img
+                    src="/logoeda.png"
+                    alt=""
+                    aria-hidden="true"
+                    className="h-10 w-10 shrink-0 rounded-xl bg-primary/10 p-0.5 object-contain"
+                  />
                   <span className="min-w-0">
                     <span className="block truncate text-sm font-semibold text-foreground">
                       Agent EDA

@@ -548,9 +548,17 @@ export default function App() {
           <Menu />
         </Button>
 
-        <Typography className="font-bold text-[0.95rem] leading-[0.95] tracking-[0.05em] text-midground">
-          {t.app.brand}
-        </Typography>
+        <div className="flex min-w-0 items-center gap-2">
+          <img
+            src="/logoeda.png"
+            alt=""
+            aria-hidden="true"
+            className="h-7 w-7 shrink-0 rounded-lg bg-white p-0.5 object-contain"
+          />
+          <Typography className="truncate font-bold text-[0.95rem] leading-[0.95] tracking-[0.05em] text-midground">
+            {t.app.brand}
+          </Typography>
+        </div>
       </header>
 
       {mobileOpen && (
@@ -610,9 +618,12 @@ export default function App() {
               >
                 <PluginSlot name="header-left" />
 
-                <span className="grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-primary text-primary-foreground shadow-sm">
-                  <Activity aria-hidden="true" className="h-[1.125rem] w-[1.125rem]" />
-                </span>
+                <img
+                  src="/logoeda.png"
+                  alt=""
+                  aria-hidden="true"
+                  className="h-9 w-9 shrink-0 rounded-xl bg-white p-1 object-contain"
+                />
 
                 <Typography className="font-sans text-base font-semibold leading-none tracking-tight text-foreground">
                   Agent EDA

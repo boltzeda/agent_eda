@@ -43,7 +43,7 @@
 }
 
 /* ------------------------------------------------------------------ */
-/* Agent EDA Light — fallback values match the default violet-indigo theme. */
+/* Agent EDA Black — fallback values match the default logo-violet theme. */
 /* ------------------------------------------------------------------ */
 
 :root {
@@ -51,11 +51,11 @@
   --foreground: color-mix(in srgb, #ffffff 0%, transparent);
   --foreground-base: #ffffff;
   --foreground-alpha: 0;
-  --midground: color-mix(in srgb, #292544 100%, transparent);
-  --midground-base: #292544;
+  --midground: color-mix(in srgb, #F4EEFF 100%, transparent);
+  --midground-base: #F4EEFF;
   --midground-alpha: 1;
-  --background: color-mix(in srgb, #f7f7ff 100%, transparent);
-  --background-base: #f7f7ff;
+  --background: color-mix(in srgb, #08060D 100%, transparent);
+  --background-base: #08060D;
   --background-alpha: 1;
 
   /* Typography tokens — rewritten by ThemeProvider. Defaults match the
@@ -75,8 +75,8 @@
   --theme-density: comfortable;
 
   /* Analytics + Models input/output token series. */
-  --series-input-token: #7c3aed;
-  --series-output-token: #4f46e5;
+  --series-input-token: #B77AFF;
+  --series-output-token: #A855F7;
 }
 
 /* Let shared cards and buttons follow each active theme's radius token. */
@@ -202,6 +202,25 @@ button.group:not(:disabled):active {
   opacity: 0.7;
 }
 
+.welcome-hero-gradient {
+  color: var(--color-primary);
+  background-image: linear-gradient(
+    105deg,
+    var(--color-primary) 0%,
+    #8b5cf6 34%,
+    #2563eb 68%,
+    #0891b2 84%,
+    var(--color-primary) 100%
+  );
+  background-size: 220% 100%;
+  background-position: 0% 50%;
+  -webkit-background-clip: text;
+  background-clip: text;
+  animation: welcome-title-gradient 8s cubic-bezier(0.65, 0, 0.35, 1) infinite alternate;
+  color: transparent;
+  -webkit-text-fill-color: transparent;
+}
+
 .welcome-preview-glow {
   background: linear-gradient(
     135deg,
@@ -233,6 +252,15 @@ button.group:not(:disabled):active {
   }
 }
 
+@keyframes welcome-title-gradient {
+  from {
+    background-position: 0% 50%;
+  }
+  to {
+    background-position: 100% 50%;
+  }
+}
+
 @keyframes welcome-label-float {
   from {
     transform: translateY(-4px);
@@ -244,6 +272,7 @@ button.group:not(:disabled):active {
 
 @media (prefers-reduced-motion: reduce) {
   .welcome-ambient-orb,
+  .welcome-hero-gradient,
   .welcome-floating-label {
     animation: none;
     will-change: auto;
@@ -471,6 +500,136 @@ code { font-size: 0.875rem; }
 @keyframes dialog-in {
   from { opacity: 0; transform: translateY(4px) scale(0.98); }
   to   { opacity: 1; transform: translateY(0) scale(1); }
+}
+
+/* Material-style controls shared by settings, filters, and editors. */
+[role="switch"] {
+  box-sizing: border-box;
+  width: 2.5rem;
+  min-width: 2.5rem;
+  height: 1.5rem;
+  padding: 0.25rem;
+  border: 0;
+  border-radius: 9999px;
+  background-color: var(--color-secondary);
+  box-shadow: inset 0 0 0 1px
+    color-mix(in srgb, var(--color-foreground) 20%, transparent);
+}
+
+[role="switch"][aria-checked="true"] {
+  background-color: color-mix(
+    in srgb,
+    var(--color-primary) 42%,
+    var(--color-background-base)
+  );
+  box-shadow: inset 0 0 0 1px
+    color-mix(in srgb, var(--color-primary) 48%, transparent);
+}
+
+[role="switch"] > span {
+  width: 1rem;
+  height: 1rem;
+  border-radius: 9999px;
+  background-color: var(--color-muted-foreground);
+  box-shadow: 0 1px 2px color-mix(in srgb, var(--midground-base) 24%, transparent);
+  translate: 0 0;
+  transition:
+    background-color 160ms ease,
+    box-shadow 160ms ease,
+    translate 160ms ease;
+}
+
+[role="switch"][aria-checked="true"] > span {
+  background-color: var(--color-primary);
+  translate: 1rem 0;
+}
+
+[role="checkbox"] {
+  width: 1rem;
+  height: 1rem;
+  border: 2px solid color-mix(in srgb, var(--color-muted-foreground) 55%, transparent);
+  border-radius: 0.25rem;
+  background-color: var(--color-background-base);
+  box-shadow: none;
+}
+
+[role="checkbox"][data-state="checked"],
+[role="checkbox"][data-state="indeterminate"] {
+  border-color: var(--color-primary);
+  background-color: var(--color-primary);
+  color: var(--color-primary-foreground);
+}
+
+[role="checkbox"][data-state="checked"] svg,
+[role="checkbox"][data-state="indeterminate"] svg {
+  color: var(--color-primary-foreground);
+}
+
+input[type="checkbox"] {
+  width: 1rem;
+  height: 1rem;
+  accent-color: var(--color-primary);
+}
+
+[role="radiogroup"] {
+  gap: 0.25rem;
+  border: 0;
+  border-radius: 0.75rem;
+  background-color: var(--color-secondary);
+  padding: 0.25rem;
+}
+
+[role="radiogroup"] > button[role="radio"] {
+  border: 0;
+  border-radius: 0.5rem;
+  background-color: transparent;
+  color: var(--color-muted-foreground);
+  font-family: var(--theme-font-sans);
+  letter-spacing: normal;
+  text-transform: none;
+  box-shadow: none;
+}
+
+[role="radiogroup"] > button[role="radio"]:hover:not(:disabled) {
+  background-color: color-mix(in srgb, var(--color-primary) 8%, transparent);
+  color: var(--color-primary);
+}
+
+[role="radiogroup"] > button[role="radio"][aria-checked="true"] {
+  background-color: var(--color-card);
+  color: var(--color-primary);
+  font-weight: 600;
+  box-shadow: 0 1px 3px color-mix(in srgb, var(--midground-base) 14%, transparent);
+}
+
+[role="group"] > button[aria-pressed] {
+  border: 1px solid var(--color-border);
+  border-radius: 0.5rem;
+  background-color: var(--color-secondary);
+  color: var(--color-muted-foreground);
+  box-shadow: none;
+}
+
+[role="group"] > button[aria-pressed="true"] {
+  border-color: color-mix(in srgb, var(--color-primary) 45%, transparent);
+  background-color: color-mix(
+    in srgb,
+    var(--color-primary) 12%,
+    var(--color-background-base)
+  );
+  color: var(--color-primary);
+  font-weight: 600;
+}
+
+[role="group"] > button[aria-pressed="false"]:hover:not(:disabled) {
+  background-color: color-mix(in srgb, var(--color-primary) 8%, transparent);
+  color: var(--color-primary);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  [role="switch"] > span {
+    transition: none;
+  }
 }
 
 /* Hide scrollbar utility — used by the header's overflow-x nav row. */

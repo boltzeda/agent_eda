@@ -144,3 +144,548 @@
 .ha-share-btn-primary { border-color: #ffffff; color: #ffffff; background: #000000; }
 .ha-share-btn-primary:hover:not(:disabled) { background: #1a1a1a; border-color: #67e8f9; color: #67e8f9; }
 .ha-share-hint { margin: 0; color: var(--color-muted-foreground); font-size: .76rem; line-height: 1.45; }
+
+/* Dashboard theme alignment: keep tier colors as accents, not surfaces. */
+.ha-page {
+  gap: 1.25rem;
+  color: var(--color-foreground);
+  font-family: var(--theme-font-sans);
+}
+
+.ha-hero {
+  align-items: center;
+  border-color: var(--color-border);
+  border-radius: calc(var(--theme-radius) + .25rem);
+  background:
+    radial-gradient(circle at 12% 0, color-mix(in srgb, var(--color-primary) 9%, transparent), transparent 34%),
+    var(--color-card);
+  box-shadow: 0 1px 3px color-mix(in srgb, var(--midground-base) 8%, transparent);
+  padding: clamp(1.25rem, 2.5vw, 2rem);
+}
+
+.ha-hero:before {
+  background: radial-gradient(circle, color-mix(in srgb, var(--color-primary) 7%, transparent), transparent 58%);
+}
+
+.ha-hero h1 {
+  font-family: var(--theme-font-sans);
+  font-size: clamp(1.9rem, 3.6vw, 3rem);
+  font-weight: 650;
+  letter-spacing: -.035em;
+  line-height: 1.12;
+}
+
+.ha-hero p {
+  max-width: 48rem;
+  font-size: .95rem;
+  line-height: 1.55;
+}
+
+.ha-kicker,
+.ha-stat-label,
+.ha-guide strong {
+  font-family: var(--theme-font-sans);
+  font-size: .75rem;
+  font-weight: 600;
+  letter-spacing: .08em;
+}
+
+.ha-kicker {
+  color: var(--color-primary);
+}
+
+.ha-refresh {
+  align-self: center;
+  border-radius: 9999px !important;
+  flex: 0 0 auto;
+  min-width: 8rem;
+  padding: .65rem 1.25rem !important;
+  width: auto !important;
+}
+
+.ha-stats {
+  gap: .875rem;
+}
+
+.ha-stat-content {
+  border-radius: var(--theme-radius);
+  padding: 1.1rem !important;
+}
+
+.ha-stat-label {
+  color: var(--color-muted-foreground);
+  text-transform: none;
+}
+
+.ha-stat-value {
+  font-size: 1.5rem;
+  font-weight: 650;
+  letter-spacing: -.025em;
+}
+
+.ha-stat-hint {
+  font-size: .8125rem;
+}
+
+.ha-toolbar {
+  align-items: flex-start;
+  gap: .75rem 1rem;
+}
+
+.ha-pills {
+  gap: .5rem;
+}
+
+.ha-pills button {
+  border-color: var(--color-border);
+  border-radius: 9999px;
+  background: var(--color-card);
+  color: var(--color-muted-foreground);
+  font-family: var(--theme-font-sans);
+  font-size: .8125rem;
+  font-weight: 500;
+  letter-spacing: normal;
+  padding: .45rem .8rem;
+  transition: background-color .16s ease, border-color .16s ease, color .16s ease;
+}
+
+.ha-pills button.active,
+.ha-pills button:hover {
+  border-color: color-mix(in srgb, var(--color-primary) 45%, var(--color-border));
+  background: color-mix(in srgb, var(--color-primary) 10%, var(--color-card));
+  color: var(--color-primary);
+}
+
+.ha-grid {
+  gap: 1rem;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 19rem), 1fr));
+}
+
+.ha-card {
+  min-height: 214px;
+  border-color: color-mix(in srgb, var(--ha-tier) 24%, var(--color-border));
+  border-radius: calc(var(--theme-radius) + .125rem);
+  background:
+    radial-gradient(circle at 2.6rem 2.2rem, color-mix(in srgb, var(--ha-tier) 8%, transparent), transparent 36%),
+    var(--color-card);
+  box-shadow: 0 1px 3px color-mix(in srgb, var(--midground-base) 7%, transparent);
+}
+
+.ha-card:hover {
+  border-color: color-mix(in srgb, var(--ha-tier) 55%, var(--color-border));
+  box-shadow: 0 4px 14px color-mix(in srgb, var(--midground-base) 10%, transparent);
+  transform: translateY(-2px);
+}
+
+.ha-card-content {
+  gap: .85rem;
+  padding: 1.125rem !important;
+}
+
+.ha-card-head {
+  grid-template-columns: 2.9rem minmax(0, 1fr) auto;
+  gap: .75rem;
+}
+
+.ha-icon {
+  width: 2.65rem;
+  height: 2.65rem;
+  border-radius: 9999px;
+  background: color-mix(in srgb, var(--ha-tier) 10%, var(--color-card));
+}
+
+.ha-lucide {
+  width: 1.55rem;
+  height: 1.55rem;
+  stroke-width: 1.9;
+  filter: none;
+}
+
+.ha-card-title {
+  font-size: .98rem;
+  font-weight: 650;
+  letter-spacing: -.015em;
+  line-height: 1.25;
+}
+
+.ha-card-category,
+.ha-description {
+  font-family: var(--theme-font-sans);
+}
+
+.ha-card-category {
+  font-size: .8rem;
+}
+
+.ha-badges {
+  gap: .35rem;
+}
+
+.ha-tier-badge,
+.ha-state-badge {
+  border-radius: 9999px;
+  padding: .2rem .55rem;
+  font-family: var(--theme-font-sans);
+  font-size: .68rem;
+  font-weight: 600;
+  letter-spacing: .025em;
+  text-transform: none;
+}
+
+.ha-description {
+  min-height: 0;
+  font-size: .875rem;
+  line-height: 1.5;
+}
+
+.ha-criteria {
+  border-color: color-mix(in srgb, var(--ha-tier) 20%, var(--color-border));
+  border-radius: .75rem;
+  background: color-mix(in srgb, var(--ha-tier) 4%, var(--color-card));
+  overflow: hidden;
+}
+
+.ha-criteria summary {
+  border-radius: .75rem;
+  color: var(--color-muted-foreground);
+  font-family: var(--theme-font-sans);
+  font-size: .75rem;
+  font-weight: 600;
+  letter-spacing: .04em;
+  padding: .65rem .75rem;
+  text-transform: none;
+}
+
+.ha-criteria summary:hover {
+  background: color-mix(in srgb, var(--color-primary) 7%, transparent);
+  color: var(--color-primary);
+}
+
+.ha-criteria p {
+  border-color: var(--color-border);
+  color: var(--color-muted-foreground);
+  font-size: .8125rem;
+  line-height: 1.5;
+  padding: .65rem .75rem .75rem;
+}
+
+.ha-progress-track {
+  height: .55rem;
+  border: 0;
+  border-radius: 9999px;
+  background: color-mix(in srgb, var(--color-muted-foreground) 16%, var(--color-card));
+}
+
+.ha-progress-fill {
+  border-radius: inherit;
+  background: var(--ha-tier);
+}
+
+.ha-progress-text,
+.ha-evidence,
+.ha-evidence-title {
+  font-family: var(--theme-font-sans);
+}
+
+.ha-progress-text {
+  font-size: .75rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.ha-evidence-label {
+  font-family: var(--theme-font-sans);
+  font-size: .68rem;
+  font-weight: 600;
+  letter-spacing: .04em;
+}
+
+.ha-evidence {
+  font-size: .75rem;
+}
+
+.ha-latest h2 {
+  font-size: 1.05rem;
+  font-weight: 600;
+}
+
+.ha-chip,
+.ha-tier-step {
+  border-radius: 9999px;
+  font-family: var(--theme-font-sans);
+  font-size: .78rem;
+  letter-spacing: normal;
+  text-transform: none;
+}
+
+.ha-chip {
+  padding: .4rem .7rem;
+}
+
+.ha-slot {
+  border-radius: var(--theme-radius);
+}
+
+.ha-slot-content {
+  gap: .75rem;
+  padding: .8rem 1rem !important;
+}
+
+.ha-slot-star {
+  color: var(--color-primary);
+}
+
+.ha-error,
+.ha-share-error {
+  border-color: color-mix(in srgb, var(--color-destructive) 38%, var(--color-border));
+  border-radius: var(--theme-radius);
+  background: color-mix(in srgb, var(--color-destructive) 8%, var(--color-card));
+  color: var(--color-destructive);
+}
+
+.ha-loading {
+  border-radius: var(--theme-radius);
+  font-family: var(--theme-font-sans);
+}
+
+.ha-guide {
+  gap: .875rem;
+}
+
+.ha-guide > div {
+  border-color: var(--color-border);
+  border-radius: var(--theme-radius);
+  background: var(--color-card);
+  padding: 1rem 1.125rem;
+}
+
+.ha-guide strong {
+  font-size: .82rem;
+  letter-spacing: .025em;
+  margin-bottom: .4rem;
+  text-transform: none;
+}
+
+.ha-guide p,
+.ha-secret-empty p {
+  font-size: .875rem;
+  line-height: 1.5;
+}
+
+.ha-tier-step {
+  gap: .45rem;
+  padding: .35rem .65rem;
+}
+
+.ha-tier-step i {
+  border-radius: 9999px;
+}
+
+.ha-scan-status,
+.ha-scan-banner {
+  min-width: 0;
+  border-color: color-mix(in srgb, var(--color-primary) 28%, var(--color-border));
+  border-radius: var(--theme-radius);
+  background: color-mix(in srgb, var(--color-primary) 5%, var(--color-card));
+}
+
+.ha-scan-status strong,
+.ha-scan-banner-text strong {
+  font-family: var(--theme-font-sans);
+  font-size: .875rem;
+  font-weight: 600;
+  letter-spacing: normal;
+  text-transform: none;
+}
+
+.ha-scan-pulse {
+  background: var(--color-primary);
+  box-shadow: 0 0 0 0 color-mix(in srgb, var(--color-primary) 45%, transparent);
+}
+
+.ha-scan-progress-track {
+  border-color: color-mix(in srgb, var(--color-primary) 20%, var(--color-border));
+  border-radius: 9999px;
+  background: color-mix(in srgb, var(--color-muted-foreground) 14%, var(--color-card));
+}
+
+.ha-scan-progress-fill {
+  border-radius: inherit;
+  background: var(--color-primary);
+}
+
+.ha-share-backdrop {
+  background: color-mix(in srgb, var(--midground-base) 52%, transparent);
+  backdrop-filter: blur(8px);
+}
+
+.ha-share-dialog {
+  border-color: var(--color-border);
+  border-radius: calc(var(--theme-radius) + .25rem);
+  background: var(--color-card);
+  box-shadow:
+    0 20px 56px color-mix(in srgb, var(--midground-base) 18%, transparent),
+    0 4px 12px color-mix(in srgb, var(--midground-base) 8%, transparent);
+  padding: 1.25rem;
+}
+
+.ha-share-head strong {
+  font-family: var(--theme-font-sans);
+  font-size: 1rem;
+  font-weight: 600;
+  letter-spacing: normal;
+  text-transform: none;
+}
+
+.ha-share-close {
+  border-color: var(--color-border);
+  border-radius: 9999px;
+  color: var(--color-muted-foreground);
+}
+
+.ha-share-close:hover {
+  border-color: var(--color-primary);
+  background: color-mix(in srgb, var(--color-primary) 8%, var(--color-card));
+  color: var(--color-primary);
+}
+
+.ha-share-preview {
+  border-color: var(--color-border);
+  border-radius: .75rem;
+  background: var(--color-background-base);
+}
+
+.ha-share-placeholder,
+.ha-share-error,
+.ha-share-btn {
+  font-family: var(--theme-font-sans);
+  letter-spacing: normal;
+  text-transform: none;
+}
+
+.ha-share-placeholder {
+  border-radius: .75rem;
+}
+
+.ha-share-error {
+  padding: .65rem .8rem;
+  font-size: .875rem;
+}
+
+.ha-share-btn {
+  border-color: var(--color-border);
+  border-radius: 9999px;
+  background: var(--color-card);
+  color: var(--color-foreground);
+  font-size: .875rem;
+  font-weight: 500;
+  padding: .55rem 1rem;
+}
+
+.ha-share-btn:hover:not(:disabled) {
+  border-color: color-mix(in srgb, var(--color-primary) 45%, var(--color-border));
+  background: color-mix(in srgb, var(--color-primary) 8%, var(--color-card));
+  color: var(--color-primary);
+}
+
+.ha-share-btn-primary,
+.ha-share-btn-primary:hover:not(:disabled) {
+  border-color: var(--color-primary);
+  background: var(--color-primary);
+  color: var(--color-primary-foreground);
+}
+
+.ha-share-hint {
+  font-size: .8125rem;
+}
+
+.ha-share-trigger {
+  border-radius: 9999px;
+  font-family: var(--theme-font-sans);
+  font-size: .75rem;
+  letter-spacing: normal;
+  text-transform: none;
+  padding: .3rem .65rem;
+}
+
+.ha-share-trigger:hover {
+  background: color-mix(in srgb, var(--color-primary) 10%, var(--color-card));
+  border-color: var(--color-primary);
+}
+
+.ha-share-trigger:focus-visible,
+.ha-pills button:focus-visible,
+.ha-share-close:focus-visible,
+.ha-share-btn:focus-visible {
+  outline: 2px solid var(--color-ring);
+  outline-offset: 2px;
+}
+
+@media (max-width: 800px) {
+  .ha-hero {
+    align-items: stretch;
+    flex-direction: column;
+  }
+
+  .ha-refresh {
+    align-self: stretch;
+    width: 100% !important;
+  }
+
+  .ha-card-head {
+    grid-template-columns: 2.9rem minmax(0, 1fr);
+  }
+
+  .ha-badges {
+    align-items: flex-start;
+    flex-direction: row;
+    grid-column: 1 / -1;
+  }
+
+  .ha-scan-status {
+    width: 100%;
+  }
+}
+
+@keyframes ha-pulse {
+  0% {
+    box-shadow: 0 0 0 0 color-mix(in srgb, var(--color-primary) 42%, transparent);
+  }
+  70% {
+    box-shadow: 0 0 0 .65rem color-mix(in srgb, var(--color-primary) 0%, transparent);
+  }
+  100% {
+    box-shadow: 0 0 0 0 color-mix(in srgb, var(--color-primary) 0%, transparent);
+  }
+}
+
+.ha-state-secret:after {
+  background: repeating-linear-gradient(
+    -45deg,
+    transparent 0 8px,
+    color-mix(in srgb, var(--color-foreground) 4%, transparent) 8px 10px
+  );
+}
+
+.ha-skeleton:after {
+  background: linear-gradient(
+    90deg,
+    transparent,
+    color-mix(in srgb, var(--color-foreground) 8%, transparent),
+    transparent
+  );
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ha-card,
+  .ha-pills button,
+  .ha-share-trigger,
+  .ha-scan-progress-fill {
+    transition: none;
+  }
+
+  .ha-scan-pulse,
+  .ha-skeleton:after,
+  .ha-share-placeholder {
+    animation: none;
+  }
+}
