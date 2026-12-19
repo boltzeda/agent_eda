@@ -60,83 +60,78 @@ sudo dnf install -y git kicad
 
 ### Linux, macOS, and WSL2
 
+**1. Clone and run setup**
+
 ```bash
 git clone https://github.com/boltzeda/agent_eda.git
 cd agent_eda
 bash ./setup-hermes.sh
-source ~/.bashrc   # or: source ~/.zshrc
-eda model
-eda
 ```
 
-Setup creates the runtime and all twelve isolated EDA tool environments,
-registers the Agent-EDA tool plugins and the BoltzPCB persona into the
-profile, syncs the bundled skills, and records `main` as the update channel
-so `eda update` follows the latest commits.
-Open a new terminal after setup to use `eda` from any directory.
-To select this checkout explicitly in an existing shell, use:
+**2. Open a new terminal, then**
 
 ```bash
-source ./activate
+eda model   # choose provider, enter API key
+eda         # start the CLI
 ```
 
-### Windows PowerShell
+### Windows
+
+**1. Clone and run setup (PowerShell)**
 
 ```powershell
 git clone https://github.com/boltzeda/agent_eda.git
-Set-Location agent_eda
+cd agent_eda
 powershell -NoProfile -ExecutionPolicy Bypass -File .\setup-hermes.ps1
 ```
- Open a new PowerShell terminal, then run:
+
+**2. Open a new PowerShell window, then**
 
 ```powershell
 eda model
 eda
 ```
 
-To select this checkout explicitly in the current PowerShell session, use:
+The same setup line works from Command Prompt; reopen the window afterward so
+it receives the updated User PATH.
 
-```powershell
-. .\activate.ps1
-```
+### What setup installs
 
-The same setup works from Command Prompt:
+| Component | Location |
+|---|---|
+| Pinned runtime — Python, uv, Node.js, pnpm, ffmpeg, ripgrep, just, Chromium, cua-driver | `~/.agent_eda/tools` · `%LOCALAPPDATA%\agent-eda\tools` |
+| 12 isolated EDA tool environments | `tools/tool_environments/` in the checkout |
+| Firmware toolchain — Arduino CLI, AVR core, avr8js | `tools/tool_environments/firmware_workflow/` |
+| `eda` / `hermes` launchers | `~/.local/bin` · `%LOCALAPPDATA%\agent-eda\bin`, added to PATH |
+| 9 EDA tool plugins — registered **and enabled** | profile `plugins/` folder |
+| Bundled skills + BoltzPCB persona | profile `skills/`, `SOUL.md` |
+| Update channel `main` | profile `config.yaml` |
 
-```bat
-powershell -NoProfile -ExecutionPolicy Bypass -File .\setup-hermes.ps1
-```
+Profile home: `~/.agent_eda` (Linux / macOS) · `%LOCALAPPDATA%\agent-eda`
+(Windows). Rerunning setup is safe — unchanged components are reused.
 
-Close and reopen Command Prompt after setup so it receives the updated User PATH.
-
-
-### Independent EDA tool environments
-
-The bundled EDA guidance is in `skills/eda/`: `intent-understanding`,
-`block-expansion`, `hardware-specialists`, `component-validation`,
-`datasheet-to-component`, `kicad-library-finder`, `kicad-library-generator`,
-`kicad-schematic-generation`, `circuit-simulation`, `model-acquisition`, and
-`pcb-workflow`, `firmware-emulator-workflow`. The overall design guidance is in `skills/eda-design-workflow/`.
-Skill instructions are distinct from the registered tools and their environments.
-Skills are synchronized to the active profile; existing user-customized skills
-and profiles that opted out of bundled skills are not automatically replaced.
-
-KiCad, datasheet, model-acquisition, and PCB tools are independent. Their
-requirements are tracked in `tools/*/requirements.txt` and their generated
-environments live in `tools/tool_environments/` (machine-local and untracked).
-The first `source ./activate` (PowerShell: `. .\activate.ps1`) provisions all
-twelve environments automatically. A requirements-hash stamp makes later
-activations reuse unchanged environments; changed requirements are installed
-automatically.
-
-To prepare or repair tools manually, use:
+### Activate in an existing shell
 
 ```bash
-python3 tools/setup_tool_environments.py
-python3 tools/setup_tool_environments.py --tool pcb_workflow
+source ./activate    # Linux / macOS / WSL2
 ```
 
-The setup script uses Python 3.12 by default because the schematic generator
-depends on `circuit-synth`.
+```powershell
+. .\activate.ps1     # Windows
+```
+
+Required before running repository scripts manually, e.g.
+`python -m tools.setup_tool_environments.py`.
+
+### Tool environment repair
+
+```bash
+python3 tools/setup_tool_environments.py                                 # all tools
+python3 tools/setup_tool_environments.py --tool pcb_workflow             # one tool
+python3 tools/setup_tool_environments.py --tool kicad_schematic_generate --recreate
+```
+
+Tool environments use Python 3.12 — the schematic generator requires it.
 
 ## First steps
 
