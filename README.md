@@ -10,14 +10,22 @@ Agent-EDA provides an interactive `eda` CLI and dashboard for circuit design,
 component research, KiCad library generation, schematic capture, simulation,
 firmware handoff, and PCB layout.
 
-[Installation](#installation) · [First steps](#first-steps) · [Commands](#commands) · [Updates](#updates) · [Troubleshooting](#troubleshooting)
+[Prerequisites](#prerequisites) · [Installation](#installation) · [First steps](#first-steps) · [Commands](#commands) · [Updates](#updates) · [Troubleshooting](#troubleshooting)
 
+
+## Prerequisites
+
+| Requirement | Notes |
+|---|---|
+| Git | Any recent version |
+| KiCad 10 | Schematic / library / PCB tools only. `kicad-cli` on PATH |
+| Provider account | API key or subscription — configured via `eda model` after setup |
+- Windows: PowerShell 5.1 or newer; long paths may need to be enabled (see [Troubleshooting](#troubleshooting))
+- Linux / macOS / WSL2: bash
 
 ## Installation
 
 ### Linux, macOS, and WSL2
-
-Prerequisites are **Git** and **Python 3.12 or newer**. **KiCad version 10**
 
 ```bash
 git clone https://github.com/boltzeda/agent_eda.git
