@@ -104,6 +104,25 @@ class CLICommandsSessionToolsMixin:
     """``/stop``, ``/agents``, ``/journey``, ``/paste``, ``/copy``, ``/image``, ``/tools``,
     ``/profile`` handlers (moved from ``CLICommandsMixin``)."""
 
+    # ---- /boltz-pcb_login / /boltz-pcb_status ---------------------------------------------
+    def _handle_boltz_pcb_login_command(self, cmd: str) -> None:
+        """Handle /boltz-pcb_login — masked-key login, profile authorization, model default."""
+        from hermes_cli.boltzmann_setup import run
+
+        _cp(run(self, _command_arg(cmd)))
+
+    def _handle_boltz_pcb_status_command(self, cmd: str) -> None:
+        """Handle /boltz-pcb_status — read-only account panel for the active profile."""
+        from hermes_cli.boltzmann_status import run as status_run
+
+        status_run(self, cmd)
+
+    def _handle_boltz_pcb_logout_command(self, cmd: str) -> None:
+        """Handle /boltz-pcb_logout — remove this profile's saved key and authorization."""
+        from hermes_cli.boltzmann_setup import logout
+
+        _cp(logout(self, _command_arg(cmd)))
+
     # ---- /rollback chat undo --------------------------------------------------------------
     @staticmethod
     def _checkpoint_taken_at(cwd, commit):
