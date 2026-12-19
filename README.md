@@ -23,6 +23,39 @@ firmware handoff, and PCB layout.
 - Windows: PowerShell 5.1 or newer; long paths may need to be enabled (see [Troubleshooting](#troubleshooting))
 - Linux / macOS / WSL2: bash
 
+### Install prerequisites
+
+**Windows** (winget)
+
+```powershell
+winget install -e --id Git.Git
+winget install -e --id KiCad.KiCad
+```
+
+**macOS** (Homebrew)
+
+```bash
+brew install git
+brew install --cask kicad
+```
+
+**Ubuntu / Debian**
+
+```bash
+sudo apt update
+sudo apt install -y git kicad
+```
+
+**Fedora**
+
+```bash
+sudo dnf install -y git kicad
+```
+
+> Distro and winget repositories may lag behind the current KiCad release.
+> For KiCad 10 exactly, use the packages at [kicad.org/download](https://www.kicad.org/download/).
+
+
 ## Installation
 
 ### Linux, macOS, and WSL2
