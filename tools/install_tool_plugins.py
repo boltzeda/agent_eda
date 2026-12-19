@@ -98,6 +98,19 @@ def install() -> Path:
                     dirs_exist_ok=True,
                     ignore=shutil.ignore_patterns("__pycache__", "*.pyc"),
                 )
+        if plugin == "pcb-workflow":
+            # The adapter registers skills/pcb-workflow/SKILL.md inside the
+            # plugin directory; the skill source lives in the repo bundle.
+            skill_source = (
+                Path(__file__).resolve().parents[1] / "skills" / "eda" / "pcb-workflow"
+            )
+            if skill_source.is_dir():
+                shutil.copytree(
+                    skill_source,
+                    destination / "skills" / "pcb-workflow",
+                    dirs_exist_ok=True,
+                    ignore=shutil.ignore_patterns("__pycache__", "*.pyc"),
+                )
         print(f"Installed {plugin} -> {destination}")
     refresh_running_plugins()
     enable_installed()
