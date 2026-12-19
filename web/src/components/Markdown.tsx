@@ -30,6 +30,14 @@ export function Markdown({
   boardViewerContext?: BoardViewerTargetOptions;
 }) {
   const blocks = useMemo(() => parseBlocks(content), [content]);
+  const resolvedBoardViewerContext = useMemo<BoardViewerTargetOptions | undefined>(() => {
+    if (onOpenBoardViewer) return boardViewerContext;
+    if (boardViewerContext?.contextMessages?.length) return boardViewerContext;
+    return {
+      ...boardViewerContext,
+      contextMessages: [{ content }],
+    };
+  }, [boardViewerContext, content, onOpenBoardViewer]);
   const caret = streaming ? <StreamingCaret /> : null;
 
   return (
@@ -41,7 +49,7 @@ export function Markdown({
           highlightTerms={highlightTerms}
           caret={caret && i === blocks.length - 1 ? caret : null}
           onOpenBoardViewer={onOpenBoardViewer}
-          boardViewerContext={boardViewerContext}
+          boardViewerContext={resolvedBoardViewerContext}
         />
       ))}
       {blocks.length === 0 && caret}

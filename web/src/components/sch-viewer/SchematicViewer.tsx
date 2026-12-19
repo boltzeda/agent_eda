@@ -986,6 +986,7 @@ export default function KiCadSchViewer(): JSX.Element {
   const requestedSessionId = searchParams.get("session_id") || null;
   const routeFileName = routeState?.fileName ?? null;
   const workspaceCwd = routeState?.workspaceCwd ?? null;
+  const fallbackPaths = routeState?.fallbackPaths ?? null;
 
   useEffect(() => {
     if (!queryPath) return;
@@ -999,6 +1000,7 @@ export default function KiCadSchViewer(): JSX.Element {
       profile: requestedProfile,
       sessionId: requestedSessionId,
       workspaceCwd,
+      fallbackPaths,
       routeFileName,
       token,
       kindLabel: "KiCad schematic",
@@ -1020,7 +1022,7 @@ export default function KiCadSchViewer(): JSX.Element {
     return () => {
       cancelled = true;
     };
-  }, [queryPath, requestedProfile, requestedSessionId, routeFileName, token, workspaceCwd]);
+  }, [fallbackPaths, queryPath, requestedProfile, requestedSessionId, routeFileName, token, workspaceCwd]);
 
   const loadFile = useCallback((file: File | undefined) => {
     if (!file) return;

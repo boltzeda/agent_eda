@@ -1575,7 +1575,15 @@ async def fs_git_root(path: str, profile: Optional[str] = None):
 
 
 @router.get("/api/fs/default-cwd")
-async def fs_default_cwd(profile: Optional[str] = None):
+async def fs_default_cwd(profile: Optional[str] = None, session_id: Optional[str] = None):
+    if session_id is not None:
+        session = await _fs_owned_session(session_id, profile)
+        raw_session_cwd = (session or {}).get("cwd")
+        if isinstance(raw_session_cwd, str) and raw_session_cwd.strip():
+            candidate = Path(raw_session_cwd.strip()).expanduser()
+            if await asyncio.to_thread(candidate.is_dir):
+                resolved = str(candidate)
+                return {"cwd": resolved, "branch": await asyncio.to_thread(_fs_git_branch, resolved)}
     backend = await asyncio.to_thread(_fs_backend, profile)
     if backend is not None:
         cwd = backend.cwd

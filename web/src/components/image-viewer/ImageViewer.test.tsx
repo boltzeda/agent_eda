@@ -122,4 +122,111 @@ describe("ImageViewer route loading", () => {
 
     expect(container.textContent).toContain("Received HTML instead of image data");
   });
+
+  it("falls through missed anchor guesses to session default-cwd deep search while skipping node_modules", async () => {
+    const svgBytes = new Uint8Array([0x3c, 0x73, 0x76, 0x67, 0x2f, 0x3e]);
+    authedFetchMock.mockImplementation(async (input: unknown) => {
+      const url = String(input);
+      if (url.startsWith("/api/fs/default-cwd")) {
+        const parsed = new URL(url, "http://localhost");
+        const cwd = parsed.searchParams.get("session_id") ? "C:\\pcb_agent" : "C:\\other_cwd";
+        return new Response(JSON.stringify({ cwd }), {
+          status: 200,
+          headers: { "content-type": "application/json" },
+        });
+      }
+      if (url.startsWith("/api/fs/list")) {
+        const dir = new URL(url, "http://localhost").searchParams.get("path");
+        const listings: Record<string, Array<{ name: string; path: string; isDirectory: boolean }>> = {
+          "C:\\pcb_agent": [
+            { name: "node_modules", path: "C:\\pcb_agent\\node_modules", isDirectory: true },
+            { name: "projects", path: "C:\\pcb_agent\\projects", isDirectory: true },
+          ],
+          "C:\\pcb_agent\\projects": [
+            {
+              name: "atmega32-ultrasonic-sensor-board",
+              path: "C:\\pcb_agent\\projects\\atmega32-ultrasonic-sensor-board",
+              isDirectory: true,
+            },
+          ],
+          "C:\\pcb_agent\\projects\\atmega32-ultrasonic-sensor-board": [
+            {
+              name: "generated",
+              path: "C:\\pcb_agent\\projects\\atmega32-ultrasonic-sensor-board\\generated",
+              isDirectory: true,
+            },
+          ],
+          "C:\\pcb_agent\\projects\\atmega32-ultrasonic-sensor-board\\generated": [
+            {
+              name: "atmega32-ultrasonic-sensor-board",
+              path: "C:\\pcb_agent\\projects\\atmega32-ultrasonic-sensor-board\\generated\\atmega32-ultrasonic-sensor-board",
+              isDirectory: true,
+            },
+          ],
+          "C:\\pcb_agent\\projects\\atmega32-ultrasonic-sensor-board\\generated\\atmega32-ultrasonic-sensor-board": [
+            {
+              name: "schematic",
+              path: "C:\\pcb_agent\\projects\\atmega32-ultrasonic-sensor-board\\generated\\atmega32-ultrasonic-sensor-board\\schematic",
+              isDirectory: true,
+            },
+          ],
+          "C:\\pcb_agent\\projects\\atmega32-ultrasonic-sensor-board\\generated\\atmega32-ultrasonic-sensor-board\\schematic": [
+            {
+              name: "schematic.svg",
+              path: "C:\\pcb_agent\\projects\\atmega32-ultrasonic-sensor-board\\generated\\atmega32-ultrasonic-sensor-board\\schematic\\schematic.svg",
+              isDirectory: false,
+            },
+          ],
+        };
+        return new Response(JSON.stringify({ entries: listings[dir ?? ""] ?? [] }), {
+          status: 200,
+          headers: { "content-type": "application/json" },
+        });
+      }
+      if (
+        url.includes(
+          "path=C%3A%5Cpcb_agent%5Cprojects%5Catmega32-ultrasonic-sensor-board%5Cgenerated%5Catmega32-ultrasonic-sensor-board%5Cschematic%5Cschematic.svg",
+        )
+      ) {
+        return new Response(svgBytes, {
+          status: 200,
+          headers: { "content-type": "image/svg+xml" },
+        });
+      }
+      return new Response(JSON.stringify({ detail: "File not found" }), {
+        status: 404,
+        headers: { "content-type": "application/json" },
+      });
+    });
+
+    await act(async () => {
+      root.render(
+        <MemoryRouter
+          initialEntries={[
+            {
+              pathname: "/image-viewer",
+              search: "?path=C%3A%5Cwrong_dir%5Cschematic.svg&session_id=sess-1",
+              state: {
+                filePath: "C:\\wrong_dir\\schematic.svg",
+                fileName: "schematic.svg",
+                fallbackPaths: ["schematic.svg"],
+              },
+            },
+          ]}
+        >
+          <Routes>
+            <Route path="/image-viewer" element={<ImageViewer />} />
+          </Routes>
+        </MemoryRouter>,
+      );
+    });
+    await flushUi();
+
+    expect(
+      authedFetchMock.mock.calls.some(([u]) => String(u).includes("node_modules")),
+    ).toBe(false);
+    const img = container.querySelector("img");
+    expect(img).toBeTruthy();
+    expect(img?.getAttribute("src")).toBe("blob:mock-image-url");
+  });
 });

@@ -21,6 +21,8 @@ import {
   isImageFilePath,
   isKicadPcbPath,
   isKicadSchPath,
+  resolveViewablePathCandidatesFromMessages,
+  resolveViewablePathFromMessages,
   resolveWorkspaceRelativePath,
 } from "./kicad-pcb";
 
@@ -162,5 +164,61 @@ describe("kicad-pcb helpers", () => {
       },
     });
     expect(buildViewableViewerTarget("/tmp/schematic.svg").kind).toBe("image");
+  });
+
+  it("resolves bare sibling images and ellipsis-abbreviated PCB paths from message anchors", () => {
+    const pastedReport = [
+      String.raw`C:\ws\projects\atmega32-ultrasonic-sensor-board\generated\atmega32-ultrasonic-sensor-board\schematic\schematic.kicad_sch`,
+      "Sibling files in the same folder:schematic.net (netlist)schematic.svg (render)libraries/HC-SR04.kicad_sym",
+      String.raw`Note: ~schematic.kicad_sch.lck and .kicad_sch. The routed PCB is at ...\pcb\schematic_routed.kicad_pcb (DRC: 0 violations).`,
+    ].join("   ");
+
+    const matches = extractViewableFileMatches(pastedReport);
+    expect(matches.map((m) => ({ path: m.path, kind: m.kind }))).toEqual([
+      {
+        path: String.raw`C:\ws\projects\atmega32-ultrasonic-sensor-board\generated\atmega32-ultrasonic-sensor-board\schematic\schematic.kicad_sch`,
+        kind: "sch",
+      },
+      { path: "schematic.svg", kind: "image" },
+      { path: String.raw`...\pcb\schematic_routed.kicad_pcb`, kind: "pcb" },
+    ]);
+
+    const svgResolved = resolveViewablePathCandidatesFromMessages(
+      "schematic.svg",
+      [{ content: pastedReport }],
+    );
+    expect(svgResolved.primaryPath).toBe(
+      String.raw`C:\ws\projects\atmega32-ultrasonic-sensor-board\generated\atmega32-ultrasonic-sensor-board\schematic\schematic.svg`,
+    );
+    expect(svgResolved.fallbackPaths).toContain("schematic.svg");
+
+    const pcbResolved = resolveViewablePathCandidatesFromMessages(
+      String.raw`...\pcb\schematic_routed.kicad_pcb`,
+      [{ content: pastedReport }],
+    );
+    expect(pcbResolved.primaryPath).toBe(
+      String.raw`C:\ws\projects\atmega32-ultrasonic-sensor-board\generated\atmega32-ultrasonic-sensor-board\pcb\schematic_routed.kicad_pcb`,
+    );
+    expect(pcbResolved.fallbackPaths).toContain(
+      String.raw`C:\ws\projects\atmega32-ultrasonic-sensor-board\generated\pcb\schematic_routed.kicad_pcb`,
+    );
+
+    expect(
+      resolveViewablePathFromMessages("…\\pcb\\schematic_routed.kicad_pcb", [{ content: pastedReport }]),
+    ).toBe(
+      String.raw`C:\ws\projects\atmega32-ultrasonic-sensor-board\generated\atmega32-ultrasonic-sensor-board\pcb\schematic_routed.kicad_pcb`,
+    );
+    expect(
+      resolveViewablePathFromMessages(String.raw`C:\ws\...\pcb\schematic_routed.kicad_pcb`, [
+        { content: pastedReport },
+      ]),
+    ).toBe(
+      String.raw`C:\ws\projects\atmega32-ultrasonic-sensor-board\generated\atmega32-ultrasonic-sensor-board\pcb\schematic_routed.kicad_pcb`,
+    );
+    expect(
+      resolveViewablePathCandidatesFromMessages("../pcb/board.kicad_pcb", [
+        { content: "Only prose" },
+      ]).primaryPath,
+    ).toBe("../pcb/board.kicad_pcb");
   });
 });
