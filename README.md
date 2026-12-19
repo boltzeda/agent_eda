@@ -183,6 +183,24 @@ and more, listed live from the gateway.
 | `/boltz-pcb_status` | Show connection and account details |
 | `/boltz-pcb_logout` | Remove the saved key |
 
+## Session video (`/showcase`)
+
+Generate a narrated walkthrough video of a design session — 16:9 1080p MP4
+with voiceover and burned-in captions, rendered locally from the session's
+KiCad and design artifacts.
+
+```
+/showcase                # asks for scope and duration
+/showcase focus on the buck converter ripple and the 3D routing view
+```
+
+| Prompt | Choices |
+|---|---|
+| Scope | Recent experiment · whole chat · specific project |
+| Duration | ~30 s · ~60 s · ~90–120 s · auto-fit |
+
+Aliases: `/video`, `/reel`.
+
 ## Commands
 
 | Command | Purpose |
@@ -199,6 +217,7 @@ and more, listed live from the gateway.
 | `/help` | Show in-session commands |
 | `/model` | Change provider/model during a session |
 | `/skills` | Browse available skills |
+| `/showcase` | Generate a narrated 1080p video walkthrough of this session (`/video`, `/reel`) |
 | `/update` | Update from inside an active CLI session |
 
 `/update` is an in-session command. In a normal terminal use `eda update`; do
