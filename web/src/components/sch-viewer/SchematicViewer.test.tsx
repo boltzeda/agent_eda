@@ -135,4 +135,49 @@ describe("SchematicViewer", () => {
     expect(container.textContent).toContain("R1");
     expect(container.querySelector("svg")).not.toBeNull();
   });
+
+  it("retries route state fallbackPaths when the first candidate returns 404", async () => {
+    const fetchMock = vi.fn(async (input: RequestInfo | URL) => {
+      const url = String(input);
+      if (url.includes("C%3A%5Cproj%5Cschematic%5Cschematic.kicad_sch")) {
+        return new Response(MINIMAL_SCHEMATIC, {
+          status: 200,
+          headers: { "content-type": "text/plain" },
+        });
+      }
+      return new Response(JSON.stringify({ detail: "File not found" }), {
+        status: 404,
+        headers: { "content-type": "application/json" },
+      });
+    });
+    vi.stubGlobal("fetch", fetchMock);
+
+    await act(async () => {
+      root.render(
+        <MemoryRouter
+          initialEntries={[
+            {
+              pathname: "/schematic-viewer",
+              search: "?path=C%3A%5Cmissing%5Cschematic.kicad_sch",
+              state: {
+                filePath: "C:\\missing\\schematic.kicad_sch",
+                fileName: "schematic.kicad_sch",
+                fallbackPaths: ["C:\\proj\\schematic\\schematic.kicad_sch"],
+              },
+            },
+          ]}
+        >
+          <Routes>
+            <Route path="/schematic-viewer" element={<KiCadSchViewer />} />
+          </Routes>
+        </MemoryRouter>,
+      );
+    });
+
+    await flushEffects();
+
+    expect(container.textContent).toContain("schematic.kicad_sch");
+    expect(container.textContent).toContain("R1");
+    expect(container.querySelector("svg")).not.toBeNull();
+  });
 });

@@ -25,6 +25,10 @@ const BUILTIN_LITERAL: Record<string, string> = {
   "/webhooks": "Webhooks",
   "/pairing": "Pairing",
   "/system": "System",
+  "/board-viewer": "Board Viewer",
+  "/schematic-viewer": "Schematic Viewer",
+  "/image-viewer": "Image Viewer",
+  "/profiles/new": "New Profile",
 };
 
 export function resolvePageTitle(

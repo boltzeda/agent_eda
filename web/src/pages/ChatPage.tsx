@@ -32,6 +32,7 @@ import {
   getViewableViewerName,
   isKicadPcbPath,
   isViewableFilePath,
+  resolveViewablePathCandidatesFromMessages,
 } from "@/lib/kicad-pcb";
 import { normalizeSessionTitle } from "@/lib/chat-title";
 import { createPtyCompositionForwarder } from "@/lib/pty-composition";
@@ -134,7 +135,7 @@ interface InlinePathOverlay {
 // Matches Windows paths (C:\...), Unix/home/relative paths (/..., ~/..., ./...),
 // multi-segment paths (dir/file.ext), or bare viewable filenames.
 const FILE_PATH_RE =
-  /(?:[A-Za-z]:[\\/][^\s"'`<>|*?()[\]{}\u2500-\u257F]+|(?:~[\\/]|\.{1,2}[\\/]|\/)[^\s"'`<>|*?()[\]{}\u2500-\u257F]+|[A-Za-z0-9_.-]+(?:[\\/][^\s"'`<>|*?()[\]{}\u2500-\u257F]+)+|[A-Za-z0-9_.-]+\.(?:kicad_(?:pcb|sch)|svg|png|jpe?g|webp|gif|bmp))/g;
+  /(?:[A-Za-z]:[\\/][^\s"'`<>|*?()[\]{}\u2500-\u257F]+|(?:~[\\/]|\.{1,2}[\\/]|\/)[^\s"'`<>|*?()[\]{}\u2500-\u257F]+|(?:\.{3,}|\u2026)(?:[\\/][^\s"'`<>|*?()[\]{}\u2500-\u257F]+)+|[A-Za-z0-9_.-]+(?:[\\/][^\s"'`<>|*?()[\]{}\u2500-\u257F]+)+|[A-Za-z0-9_.-]+\.(?:kicad_(?:pcb|sch)|svg|png|jpe?g|webp|gif|bmp))/g;
 
 const FILE_EXT_RE = /\.[A-Za-z0-9_]*[A-Za-z][A-Za-z0-9_]{0,15}$/;
 const URL_BEFORE_RE = /(?:https?|wss?|ftp):\/\/[^\s"'`<>]*$/i;
@@ -439,19 +440,6 @@ export default function ChatPage({ isActive = true }: { isActive?: boolean }) {
     [scopedProfile],
   );
 
-  // Navigate to Board/Schematic/Image Viewer for viewable files
-  const openInBoardViewer = useCallback(
-    (filePath: string) => {
-      const target = buildViewableViewerTarget(filePath, {
-        profile: scopedProfile || undefined,
-      });
-      navigate(target.url, {
-        state: target.state,
-      });
-    },
-    [navigate, scopedProfile],
-  );
-
   const [workspaceCwd, setWorkspaceCwdState] = useState(() =>
     readStoredWorkspace(scopedProfile),
   );
@@ -461,6 +449,31 @@ export default function ChatPage({ isActive = true }: { isActive?: boolean }) {
       setWorkspaceCwdState(next);
     },
     [scopedProfile],
+  );
+  const detectedFilesRef = useRef<string[]>(detectedFiles);
+  useEffect(() => {
+    detectedFilesRef.current = detectedFiles;
+  }, [detectedFiles]);
+
+  // Navigate to Board/Schematic/Image Viewer for viewable files
+  const openInBoardViewer = useCallback(
+    (filePath: string) => {
+      const resolved = resolveViewablePathCandidatesFromMessages(
+        filePath,
+        detectedFilesRef.current.length
+          ? [{ content: detectedFilesRef.current.join("\n") }]
+          : [],
+        { workspaceCwd },
+      );
+      const target = buildViewableViewerTarget(resolved.primaryPath, {
+        profile: scopedProfile || undefined,
+        fallbackPaths: resolved.fallbackPaths,
+      });
+      navigate(target.url, {
+        state: { ...target.state, workspaceCwd },
+      });
+    },
+    [navigate, scopedProfile, workspaceCwd],
   );
   const [workspaceProfile, setWorkspaceProfile] = useState(scopedProfile);
   if (workspaceProfile !== scopedProfile) {

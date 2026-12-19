@@ -384,6 +384,13 @@ function MessageList({
   boardViewerContext?: BoardViewerTargetOptions;
 }) {
   const containerRef = useRef<HTMLDivElement>(null);
+  const resolvedBoardViewerContext = useMemo<BoardViewerTargetOptions | undefined>(
+    () =>
+      boardViewerContext
+        ? { ...boardViewerContext, contextMessages: messages }
+        : { contextMessages: messages },
+    [boardViewerContext, messages],
+  );
 
   useEffect(() => {
     if (!highlight || !containerRef.current) return;
@@ -407,7 +414,7 @@ function MessageList({
           key={i}
           msg={msg}
           highlight={highlight}
-          boardViewerContext={boardViewerContext}
+          boardViewerContext={resolvedBoardViewerContext}
         />
       ))}
     </div>

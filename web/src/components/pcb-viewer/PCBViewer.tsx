@@ -693,6 +693,7 @@ export default function PCBViewer(): JSX.Element {
   const requestedSessionId = searchParams.get('session_id') || null;
   const routeFileName = routeState?.fileName;
   const workspaceCwd = routeState?.workspaceCwd ?? null;
+  const fallbackPaths = routeState?.fallbackPaths ?? null;
 
   const loadBoardFromPath = useCallback(async (rawPath: string) => {
     setLoading(true);
@@ -705,6 +706,7 @@ export default function PCBViewer(): JSX.Element {
         profile: requestedProfile,
         sessionId: requestedSessionId,
         workspaceCwd,
+        fallbackPaths,
         routeFileName,
         token,
         kindLabel: 'KiCad PCB',
@@ -718,7 +720,7 @@ export default function PCBViewer(): JSX.Element {
     } finally {
       setLoading(false);
     }
-  }, [requestedProfile, requestedSessionId, routeFileName, token, workspaceCwd]);
+  }, [fallbackPaths, requestedProfile, requestedSessionId, routeFileName, token, workspaceCwd]);
 
   const getOutput = async (docId: string) => {
     setLoading(true);

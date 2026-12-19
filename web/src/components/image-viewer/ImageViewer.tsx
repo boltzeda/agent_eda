@@ -335,6 +335,7 @@ export default function ImageViewer(): JSX.Element {
   const requestedSessionId = searchParams.get("session_id") || null;
   const routeFileName = routeState?.fileName ?? null;
   const workspaceCwd = routeState?.workspaceCwd ?? null;
+  const fallbackPaths = routeState?.fallbackPaths ?? null;
 
   const replaceImage = useCallback(
     (next: { blob: Blob; fileName: string; mimeType: string; size: number } | null) => {
@@ -374,6 +375,7 @@ export default function ImageViewer(): JSX.Element {
       profile: requestedProfile,
       sessionId: requestedSessionId,
       workspaceCwd,
+      fallbackPaths,
       routeFileName,
     })
       .then((loaded) => {
@@ -392,7 +394,7 @@ export default function ImageViewer(): JSX.Element {
     return () => {
       cancelled = true;
     };
-  }, [queryPath, replaceImage, requestedProfile, requestedSessionId, routeFileName, workspaceCwd]);
+  }, [fallbackPaths, queryPath, replaceImage, requestedProfile, requestedSessionId, routeFileName, workspaceCwd]);
 
   const loadLocalFile = useCallback(
     (file: File | undefined) => {

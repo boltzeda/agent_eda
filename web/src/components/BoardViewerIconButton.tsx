@@ -114,6 +114,14 @@ export function KicadPcbText({
   renderSegment?: (segment: string, key: string) => ReactNode;
 }) {
   const matches = useMemo(() => extractViewableFileMatches(text), [text]);
+  const resolvedContext = useMemo<BoardViewerTargetOptions | undefined>(() => {
+    if (onOpenBoardViewer) return boardViewerContext;
+    if (boardViewerContext?.contextMessages?.length) return boardViewerContext;
+    return {
+      ...boardViewerContext,
+      contextMessages: [{ content: text }],
+    };
+  }, [boardViewerContext, onOpenBoardViewer, text]);
   const renderPart = renderSegment ?? ((segment: string) => segment);
 
   if (matches.length === 0) {
@@ -138,7 +146,7 @@ export function KicadPcbText({
           className="ml-1"
           filePath={match.path}
           onOpen={onOpenBoardViewer}
-          targetOptions={boardViewerContext}
+          targetOptions={resolvedContext}
         />
       </Fragment>,
     );

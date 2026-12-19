@@ -12,11 +12,15 @@ let root: Root;
 
 function LocationProbe() {
   const location = useLocation();
+  const state = location.state as { fallbackPaths?: string[] } | null;
   return (
-    <div data-testid="location">
-      {location.pathname}
-      {location.search}
-    </div>
+    <>
+      <div data-testid="location">
+        {location.pathname}
+        {location.search}
+      </div>
+      <div data-testid="fallbacks">{JSON.stringify(state?.fallbackPaths ?? [])}</div>
+    </>
   );
 }
 
@@ -136,5 +140,54 @@ describe("Markdown .kicad_pcb Board Viewer icon button", () => {
 
     const loc = container.querySelector('[data-testid="location"]')?.textContent;
     expect(loc).toBe("/image-viewer?path=C%3A%5CUsers%5CAdmin%5Ceda%5Cschematic.svg");
+  });
+
+  it("resolves bare sibling files in concatenated Markdown output", async () => {
+    const content = [
+      String.raw`C:\ws\projects\atmega32-ultrasonic-sensor-board\generated\atmega32-ultrasonic-sensor-board\schematic\schematic.kicad_sch`,
+      "Sibling files in the same folder:schematic.svg (render)",
+    ].join("\n\n");
+
+    await renderMarkdown(content);
+
+    const svgBtn = container.querySelector<HTMLButtonElement>(
+      'button[aria-label="Open schematic.svg in Image Viewer"]',
+    );
+    expect(svgBtn).toBeTruthy();
+
+    await act(async () => {
+      svgBtn?.click();
+      await Promise.resolve();
+    });
+
+    expect(container.querySelector('[data-testid="location"]')?.textContent).toBe(
+      "/image-viewer?path=C%3A%5Cws%5Cprojects%5Catmega32-ultrasonic-sensor-board%5Cgenerated%5Catmega32-ultrasonic-sensor-board%5Cschematic%5Cschematic.svg",
+    );
+  });
+
+  it("resolves ellipsis-abbreviated .kicad_pcb paths in Markdown output", async () => {
+    const content = [
+      String.raw`C:\ws\projects\atmega32-ultrasonic-sensor-board\generated\atmega32-ultrasonic-sensor-board\schematic\schematic.kicad_sch`,
+      String.raw`The full board now has the routed PCB at ...\pcb\schematic_routed.kicad_pcb.`,
+    ].join("\n\n");
+
+    await renderMarkdown(content);
+    const pcbBtn = container.querySelector<HTMLButtonElement>(
+      'button[aria-label="Open schematic_routed.kicad_pcb in Board Viewer"]',
+    );
+    expect(pcbBtn).toBeTruthy();
+
+    await act(async () => {
+      pcbBtn?.click();
+      await Promise.resolve();
+    });
+
+    expect(container.querySelector('[data-testid="location"]')?.textContent).toBe(
+      "/board-viewer?path=C%3A%5Cws%5Cprojects%5Catmega32-ultrasonic-sensor-board%5Cgenerated%5Catmega32-ultrasonic-sensor-board%5Cpcb%5Cschematic_routed.kicad_pcb",
+    );
+    const fallbacks = JSON.parse(
+      container.querySelector('[data-testid="fallbacks"]')?.textContent || "[]",
+    ) as string[];
+    expect(fallbacks.length).toBeGreaterThan(0);
   });
 });

@@ -183,4 +183,48 @@ describe("PCBViewer route loading", () => {
     expect(container.querySelector('[data-testid="mock-viewer-3d"]')).not.toBeNull();
     expect(container.textContent).not.toContain("HTTP 404");
   });
+
+  it("retries route state fallbackPaths when primary ellipsis-resolved path returns 404", async () => {
+    const fetchMock = vi.fn(async (input: RequestInfo | URL) => {
+      const url = String(input);
+      if (url.includes("C%3A%5Cproj%5Cpcb%5Cschematic_routed.kicad_pcb")) {
+        return new Response(MINIMAL_KICAD_PCB, {
+          status: 200,
+          headers: { "content-type": "text/plain" },
+        });
+      }
+      return new Response(JSON.stringify({ detail: "File not found" }), {
+        status: 404,
+        headers: { "content-type": "application/json" },
+      });
+    });
+    vi.stubGlobal("fetch", fetchMock);
+
+    await act(async () => {
+      root.render(
+        <MemoryRouter
+          initialEntries={[
+            {
+              pathname: "/board-viewer",
+              search: "?path=C%3A%5Cproj%5Cschematic%5Cpcb%5Cschematic_routed.kicad_pcb",
+              state: {
+                filePath: "C:\\proj\\schematic\\pcb\\schematic_routed.kicad_pcb",
+                fileName: "schematic_routed.kicad_pcb",
+                fallbackPaths: ["C:\\proj\\pcb\\schematic_routed.kicad_pcb"],
+              },
+            },
+          ]}
+        >
+          <Routes>
+            <Route path="/board-viewer" element={<PCBViewer />} />
+          </Routes>
+        </MemoryRouter>,
+      );
+    });
+
+    await flushEffects();
+
+    expect(container.querySelector('[data-testid="mock-viewer-3d"]')).not.toBeNull();
+    expect(container.textContent).not.toContain("HTTP 404");
+  });
 });

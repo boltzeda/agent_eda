@@ -33,8 +33,7 @@ import { readStoredWorkspace, writeStoredWorkspace } from "@/lib/chat-workspaces
 import { readChatPanelCollapsed, toggleChatPanelCollapsed } from "@/lib/chat-panel-collapsed";
 import {
   buildViewableViewerTarget,
-  resolveViewablePathFromMessages,
-  resolveWorkspaceRelativePath,
+  resolveViewablePathCandidatesFromMessages,
 } from "@/lib/kicad-pcb";
 import { PluginSlot } from "@/plugins";
 
@@ -45,6 +44,7 @@ interface TranscriptRow {
   row_id?: number | null;
   text?: string | null;
   timestamp?: number | null;
+  tool_calls?: unknown;
 }
 
 interface ChatMessage {
@@ -60,7 +60,7 @@ interface ChatMessage {
 
 interface SessionResult {
   display_messages?: TranscriptRow[] | null;
-  info?: { title?: string | null } | null;
+  info?: { cwd?: string | null; title?: string | null } | null;
   inflight?: { assistant?: string | null } | null;
   messages?: TranscriptRow[] | null;
   prompts?: Array<Record<string, unknown>> | null;
@@ -96,6 +96,27 @@ function readText(value: unknown): string | null {
 
 function transcriptText(row: TranscriptRow): string {
   return readText(row.text) ?? readText(row.content) ?? "";
+}
+
+function extractTranscriptAnchorTexts(rows: TranscriptRow[]): string[] {
+  const texts: string[] = [];
+  for (const row of rows) {
+    const primary = transcriptText(row);
+    if (primary.trim()) {
+      texts.push(primary);
+    }
+    if (row.tool_calls !== undefined && row.tool_calls !== null) {
+      try {
+        const serialized = JSON.stringify(row.tool_calls);
+        if (serialized && serialized !== "[]") {
+          texts.push(serialized);
+        }
+      } catch {
+        // Ignore unserializable tool metadata.
+      }
+    }
+  }
+  return texts;
 }
 
 function mapTranscriptMessages(rows: TranscriptRow[]): ChatMessage[] {
@@ -184,6 +205,8 @@ export default function BrowserChatPage({ isActive = true }: { isActive?: boolea
   const inputRef = useRef<HTMLTextAreaElement | null>(null);
   const profileRef = useRef(profile);
   const messagesRef = useRef<ChatMessage[]>(messages);
+  const sessionAnchorTextsRef = useRef<string[]>([]);
+  const sessionCwdRef = useRef<string | null>(null);
 
   useEffect(() => {
     messagesRef.current = messages;
@@ -218,6 +241,8 @@ export default function BrowserChatPage({ isActive = true }: { isActive?: boolea
     activeSessionRef.current = null;
     loadedTargetRef.current = null;
     assistantMessageIdRef.current = null;
+    sessionAnchorTextsRef.current = [];
+    sessionCwdRef.current = null;
     setActiveRuntimeId(null);
     setClarifyBySession({});
     setClarifySubmittingId(null);
@@ -392,8 +417,11 @@ export default function BrowserChatPage({ isActive = true }: { isActive?: boolea
     });
     const offSessionInfo = client.on("session.info", (event) => {
       if (event.session_id !== activeSessionRef.current?.runtimeId) return;
-      const title = recordOf(event.payload)?.title;
+      const payload = recordOf(event.payload);
+      const title = payload?.title;
       if (typeof title === "string" && title.trim()) setSessionTitle(title);
+      const cwd = payload?.cwd;
+      if (typeof cwd === "string" && cwd.trim()) sessionCwdRef.current = cwd.trim();
     });
     const offSessionTitle = client.on("session.title", (event) => {
       const active = activeSessionRef.current;
@@ -468,6 +496,14 @@ export default function BrowserChatPage({ isActive = true }: { isActive?: boolea
         loadedTargetRef.current = currentTarget;
         setActiveTarget(currentTarget);
         setSessionTitle(result.info?.title ?? null);
+        sessionCwdRef.current =
+          typeof result.info?.cwd === "string" && result.info.cwd.trim()
+            ? result.info.cwd.trim()
+            : null;
+        sessionAnchorTextsRef.current = extractTranscriptAnchorTexts([
+          ...(result.messages ?? []),
+          ...(result.display_messages ?? []),
+        ]);
 
         const restored = mapTranscriptMessages(result.display_messages ?? result.messages ?? []);
         if (result.running && result.inflight?.assistant) {
@@ -542,6 +578,8 @@ export default function BrowserChatPage({ isActive = true }: { isActive?: boolea
     activeSessionRef.current = null;
     loadedTargetRef.current = null;
     assistantMessageIdRef.current = null;
+    sessionAnchorTextsRef.current = [];
+    sessionCwdRef.current = null;
     setActiveRuntimeId(null);
     setMessages([]);
     setBusy(false);
@@ -771,17 +809,23 @@ export default function BrowserChatPage({ isActive = true }: { isActive?: boolea
   }, [profile, workspaceScope]);
 
   const openInBoardViewer = useCallback(
-    (filePath: string) => {
-      const candidatePath = resolveViewablePathFromMessages(filePath, messagesRef.current);
+    (filePath: string, messageContent?: string | null) => {
       const sessionId = activeSessionRef.current?.storedId || resumeParam || undefined;
-      const resolvedPath = sessionId
-        ? candidatePath
-        : resolveWorkspaceRelativePath(candidatePath, workspaceCwd);
-      const target = buildViewableViewerTarget(resolvedPath, {
+      const effectiveCwd = workspaceCwd || sessionCwdRef.current || undefined;
+      const contextMessages = [
+        ...sessionAnchorTextsRef.current.map((content) => ({ content })),
+        ...messagesRef.current,
+      ];
+      const resolved = resolveViewablePathCandidatesFromMessages(filePath, contextMessages, {
+        preferredMessageContent: messageContent,
+        workspaceCwd: effectiveCwd,
+      });
+      const target = buildViewableViewerTarget(resolved.primaryPath, {
         profile: profile || undefined,
         sessionId,
+        fallbackPaths: resolved.fallbackPaths,
       });
-      navigate(target.url, { state: { ...target.state, workspaceCwd } });
+      navigate(target.url, { state: { ...target.state, workspaceCwd: effectiveCwd } });
     },
     [navigate, profile, resumeParam, workspaceCwd],
   );
@@ -976,7 +1020,9 @@ export default function BrowserChatPage({ isActive = true }: { isActive?: boolea
                             <Markdown
                               content={message.content}
                               streaming={message.streaming}
-                              onOpenBoardViewer={openInBoardViewer}
+                              onOpenBoardViewer={(filePath) =>
+                                openInBoardViewer(filePath, message.content)
+                              }
                             />
                           ) : message.streaming ? (
                             <div className="flex items-center gap-1 py-1" aria-label="Agent EDA is thinking">

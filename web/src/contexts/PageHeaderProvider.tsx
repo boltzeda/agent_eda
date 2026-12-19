@@ -1,9 +1,24 @@
 import { useMemo, useState, type ReactNode } from "react";
-import { useLocation } from "react-router";
+import { ArrowLeft } from "lucide-react";
+import { useLocation, useNavigate, useNavigationType } from "react-router";
 import { PageHeaderContext } from "./page-header-context";
 import { resolvePageTitle } from "@/lib/resolve-page-title";
 import { cn } from "@/lib/utils";
 import { useI18n } from "@/i18n";
+
+function getFallbackBackPath(pathname: string): string | null {
+  const clean = pathname.replace(/\/$/, "") || "/";
+  if (clean === "/board-viewer" || clean === "/schematic-viewer" || clean === "/image-viewer") {
+    return "/chat";
+  }
+  if (clean === "/profiles/new") {
+    return "/profiles";
+  }
+  if (clean === "/" || clean === "/sessions") {
+    return null;
+  }
+  return "/sessions";
+}
 
 export function PageHeaderProvider({
   children,
@@ -12,11 +27,40 @@ export function PageHeaderProvider({
   children: ReactNode;
   pluginTabs: { path: string; label: string }[];
 }) {
-  const { pathname } = useLocation();
+  const location = useLocation();
+  const navigate = useNavigate();
+  const navigationType = useNavigationType();
+  const { pathname, search, key: locationKey } = location;
   const { t } = useI18n();
   const [titleOverride, setTitleOverride] = useState<string | null>(null);
   const [afterTitle, setAfterTitle] = useState<ReactNode>(null);
   const [end, setEnd] = useState<ReactNode>(null);
+
+  const fullLocation = `${pathname}${search}`;
+  const [historyEntries, setHistoryEntries] = useState<Array<{ key: string; path: string }>>(() => [
+    { key: locationKey, path: fullLocation },
+  ]);
+  const [lastTrackedLocation, setLastTrackedLocation] = useState(`${locationKey}\0${fullLocation}`);
+  const trackedToken = `${locationKey}\0${fullLocation}`;
+  let activeHistory = historyEntries;
+  if (trackedToken !== lastTrackedLocation) {
+    if (navigationType === "PUSH") {
+      activeHistory = [...historyEntries, { key: locationKey, path: fullLocation }];
+    } else if (navigationType === "REPLACE") {
+      activeHistory = [
+        ...historyEntries.slice(0, Math.max(0, historyEntries.length - 1)),
+        { key: locationKey, path: fullLocation },
+      ];
+    } else {
+      const existingIdx = historyEntries.findIndex((entry) => entry.key === locationKey);
+      activeHistory =
+        existingIdx >= 0
+          ? historyEntries.slice(0, existingIdx + 1)
+          : [{ key: locationKey, path: fullLocation }];
+    }
+    setLastTrackedLocation(trackedToken);
+    setHistoryEntries(activeHistory);
+  }
 
   // Reset before the new route commits: parent layout effects run after child
   // effects, so clearing there would erase the new page's header actions.
@@ -39,6 +83,27 @@ export function PageHeaderProvider({
   /** Env jump-nav is wide — stack below title on small screens so KEYS stays readable. */
   const isEnvRoute =
     pathname === "/env" || pathname.startsWith("/env/");
+
+  const browserHistoryIdx =
+    typeof window !== "undefined" &&
+    window.history.state &&
+    typeof (window.history.state as { idx?: unknown }).idx === "number"
+      ? (window.history.state as { idx: number }).idx > 0
+      : false;
+  const canGoBackInHistory = activeHistory.length > 1 || browserHistoryIdx;
+  const fallbackPath = getFallbackBackPath(pathname);
+  const canNavigateBack = canGoBackInHistory || fallbackPath !== null;
+  const backLabel = (t.common as { back?: string } | undefined)?.back ?? "Go back";
+
+  const handleBack = () => {
+    if (canGoBackInHistory) {
+      navigate(-1);
+      return;
+    }
+    if (fallbackPath) {
+      navigate(fallbackPath);
+    }
+  };
 
   const value = useMemo(
     () => ({
@@ -85,18 +150,46 @@ export function PageHeaderProvider({
                     : "flex-row items-center",
               )}
             >
-              <h1
+              <div
                 className={cn(
-                  "min-w-0 text-base font-semibold tracking-normal text-midground",
+                  "flex min-w-0 items-center gap-2 sm:gap-2.5",
                   afterTitle && isEnvRoute
-                    ? "max-w-full sm:min-w-0 sm:shrink sm:truncate"
+                    ? "max-w-full sm:min-w-0 sm:shrink"
                     : afterTitle
-                      ? "shrink truncate"
-                      : "truncate",
+                      ? "min-w-0 shrink"
+                      : "min-w-0 flex-1",
                 )}
               >
-                {displayTitle}
-              </h1>
+                <button
+                  type="button"
+                  onClick={handleBack}
+                  disabled={!canNavigateBack}
+                  aria-label={backLabel}
+                  title={backLabel}
+                  data-testid="page-header-back"
+                  className={cn(
+                    "inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-border/60 transition-colors",
+                    "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary",
+                    canNavigateBack
+                      ? "cursor-pointer text-text-secondary hover:bg-muted/70 hover:text-foreground"
+                      : "cursor-not-allowed text-text-disabled opacity-40",
+                  )}
+                >
+                  <ArrowLeft className="h-4 w-4" aria-hidden="true" />
+                </button>
+                <h1
+                  className={cn(
+                    "min-w-0 text-base font-semibold tracking-normal text-midground",
+                    afterTitle && isEnvRoute
+                      ? "max-w-full sm:min-w-0 sm:shrink sm:truncate"
+                      : afterTitle
+                        ? "shrink truncate"
+                        : "truncate",
+                  )}
+                >
+                  {displayTitle}
+                </h1>
+              </div>
               {afterTitle ? (
                 <div
                   className={cn(

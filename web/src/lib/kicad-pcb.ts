@@ -24,6 +24,15 @@ export interface ViewableFileMatch extends KicadPcbMatch {
 export interface BoardViewerTargetOptions {
   profile?: string;
   sessionId?: string;
+  fallbackPaths?: string[];
+  contextMessages?: ReadonlyArray<{ content?: string | null }>;
+  workspaceCwd?: string;
+}
+
+export interface BoardViewerRouteState {
+  filePath: string;
+  fileName: string;
+  fallbackPaths?: string[];
 }
 
 const IMAGE_MIME_BY_EXT: Record<string, string> = {
@@ -43,7 +52,7 @@ function createPathRegex(extPattern: string): RegExp {
   const pathChar = String.raw`[^\s"'` + "`" + String.raw`<>|*?()[\]{}\u2500-\u257F]`;
   const uriChar = String.raw`[^\s"'` + "`" + String.raw`<>|*?()[\]{}]`;
   return new RegExp(
-    `(?:file:\\/\\/\\/${uriChar}+?\\.${extPattern}|[A-Za-z]:[\\\\/]${pathChar}+?\\.${extPattern}|\\\\\\\\${pathChar}+?\\.${extPattern}|(?:~[\\\\/]|\\.{1,2}[\\\\/]|\\/)${pathChar}+?\\.${extPattern}|[A-Za-z0-9_.-]+(?:[\\\\/]${pathChar}+)+?\\.${extPattern}|[A-Za-z0-9_][A-Za-z0-9_.-]*\\.${extPattern})`,
+    `(?:file:\\/\\/\\/${uriChar}+?\\.${extPattern}|[A-Za-z]:[\\\\/]${pathChar}+?\\.${extPattern}|\\\\\\\\${pathChar}+?\\.${extPattern}|(?:~[\\\\/]|\\.{1,2}[\\\\/]|\\/)${pathChar}+?\\.${extPattern}|(?:\\.{3,}|\\u2026)(?:[\\\\/]${pathChar}+)+?\\.${extPattern}|[A-Za-z0-9_.-]+(?:[\\\\/]${pathChar}+)+?\\.${extPattern}|[A-Za-z0-9_][A-Za-z0-9_.-]*\\.${extPattern})`,
     "gi",
   );
 }
@@ -184,8 +193,14 @@ function extractMatchesWithPattern(text: string, pattern: RegExp): ViewableFileM
     if (HTTP_URL_BEFORE_RE.test(before) || before.endsWith("://")) {
       continue;
     }
-    if (start > 0 && /[A-Za-z0-9_\\/:]/.test(text[start - 1])) {
-      continue;
+    if (start > 0) {
+      const prev = text[start - 1];
+      if (/[A-Za-z0-9_\\/]/.test(prev)) {
+        continue;
+      }
+      if (prev === ":" && /(?:^|[^A-Za-z0-9_.\\/-])[A-Za-z]:$|file:$/i.test(before)) {
+        continue;
+      }
     }
     if (/^(?:[A-Za-z0-9_]|\.[A-Za-z0-9_])/.test(text.slice(end))) {
       continue;
@@ -276,7 +291,8 @@ export function extractStandaloneViewableFilePath(
     decoded.startsWith("./") ||
     decoded.startsWith(".\\") ||
     decoded.startsWith("../") ||
-    decoded.startsWith("..\\");
+    decoded.startsWith("..\\") ||
+    /^(?:\.[\\/])?(?:\.{3,}|\u2026)[\\/]/.test(decoded);
 
   return startsLikePath ? decoded : null;
 }
@@ -323,32 +339,297 @@ export function resolveWorkspaceRelativePath(filePath: string, workspaceCwd?: st
   return `${trimmedBase}${sep}${cleanRel}`;
 }
 
+const ELLIPSIS_LEADING_RE = /^(?:\.[\\/])?(?:\.{3,}|\u2026)[\\/](.+)$/;
+const ELLIPSIS_INFIX_RE = /^(.*?)[\\/]+(?:\.{3,}|\u2026)[\\/]+(.+)$/;
+const ANCHORED_TEXT_PATH_RE = new RegExp(
+  `(?:file:\\/\\/\\/[^\\s"'` + "`" + `<>|*?()[\\]{}]+|[A-Za-z]:[\\\\/][^\\s"'` + "`" + `<>|*?()[\\]{}\\u2500-\\u257F]+|\\\\\\\\[^\\s"'` + "`" + `<>|*?()[\\]{}\\u2500-\\u257F]+|(?:~[\\\\/]|\\/)[^\\s"'` + "`" + `<>|*?()[\\]{}\\u2500-\\u257F]+)`,
+  "gi",
+);
+const PEER_ARTIFACT_SUBDIRS = [
+  "schematic",
+  "pcb",
+  "renders",
+  "images",
+  "output",
+  "out",
+  "plots",
+];
+
+export interface ResolvedViewablePathCandidates {
+  primaryPath: string;
+  fallbackPaths: string[];
+}
+
+function isWindowsPathStyle(filePath: string): boolean {
+  return /^[A-Za-z]:/.test(filePath) || /^\\\\/.test(filePath) || filePath.includes("\\");
+}
+
+function getPathParentDir(dirPath: string): string | null {
+  const trimmed = dirPath.replace(/[\\/]+$/, "");
+  if (!trimmed || /^[A-Za-z]:$/.test(trimmed) || trimmed === "~") {
+    return null;
+  }
+  if (/^\\\\[^\\/]+[\\/][^\\/]+$/.test(trimmed)) {
+    return null;
+  }
+  const sepIdx = Math.max(trimmed.lastIndexOf("/"), trimmed.lastIndexOf("\\"));
+  if (sepIdx < 0) return null;
+  if (sepIdx === 0) return "/";
+  const parent = trimmed.slice(0, sepIdx);
+  if (/^[A-Za-z]:$/.test(parent) || parent === "~") {
+    return null;
+  }
+  return parent;
+}
+
+function walkAncestorDirs(dirPath: string, maxDepth = 8): string[] {
+  const results: string[] = [];
+  let current: string | null = dirPath.replace(/[\\/]+$/, "");
+  while (current && results.length <= maxDepth) {
+    results.push(current);
+    current = getPathParentDir(current);
+  }
+  return results;
+}
+
+function joinAnchorDir(dirPath: string, relativePath: string): string {
+  const cleanDir = dirPath.replace(/[\\/]+$/, "");
+  const sep = isWindowsPathStyle(cleanDir) ? "\\" : "/";
+  const cleanRel = relativePath
+    .replace(/^\.[\\/]+/, "")
+    .replace(/^[\\/]+/, "")
+    .replace(/[\\/]+/g, sep);
+  return `${cleanDir}${sep}${cleanRel}`;
+}
+
+function normalizeCandidateKey(candidate: string): string {
+  const trimmed = candidate.trim();
+  return /^[A-Za-z]:|^\\\\/.test(trimmed)
+    ? trimmed.replace(/\//g, "\\").toLowerCase()
+    : trimmed;
+}
+
+function trimTrailingPathPunctuation(raw: string): string {
+  return raw.replace(/[.,;:!?]+$/, "");
+}
+
+function parseEllipsisPath(filePath: string): { prefix: string; suffix: string } | null {
+  const infix = filePath.match(ELLIPSIS_INFIX_RE);
+  if (infix) {
+    const suffix = infix[2].replace(/^\.[\\/]+/, "").trim();
+    return suffix ? { prefix: infix[1].trim(), suffix } : null;
+  }
+  const leading = filePath.match(ELLIPSIS_LEADING_RE);
+  if (leading) {
+    const suffix = leading[1].replace(/^\.[\\/]+/, "").trim();
+    return suffix ? { prefix: "", suffix } : null;
+  }
+  return null;
+}
+
+function extractAnchoredDirsFromText(text: string): string[] {
+  const dirs: string[] = [];
+  const seen = new Set<string>();
+
+  const pushDir = (dir: string | null) => {
+    if (!dir) return;
+    const normalized = dir.replace(/[\\/]+$/, "");
+    if (!normalized || /^[A-Za-z]:$/.test(normalized) || normalized === "~") return;
+    const key = normalizeCandidateKey(normalized);
+    if (!seen.has(key)) {
+      seen.add(key);
+      dirs.push(normalized);
+    }
+  };
+
+  for (const m of extractViewableFileMatches(text)) {
+    if (/[\\/]/.test(m.path) && !parseEllipsisPath(m.path) && isAbsoluteOrAnchoredPath(m.path)) {
+      pushDir(getPathParentDir(m.path));
+    }
+  }
+
+  ANCHORED_TEXT_PATH_RE.lastIndex = 0;
+  let match: RegExpExecArray | null;
+  while ((match = ANCHORED_TEXT_PATH_RE.exec(text)) !== null) {
+    const start = match.index;
+    const before = text.slice(0, start);
+    if (HTTP_URL_BEFORE_RE.test(before) || before.endsWith("://")) {
+      continue;
+    }
+    if (start > 0 && /[A-Za-z0-9_\\/.:-]/.test(text[start - 1])) {
+      continue;
+    }
+    const raw = trimTrailingPathPunctuation(match[0]);
+    const decoded = decodeFileUriToPath(raw);
+    if (/(?:\.{3,}|\u2026)/.test(decoded)) continue;
+    if (decoded.startsWith("/") && !decoded.endsWith("/") && decoded.split("/").filter(Boolean).length < 2) {
+      continue;
+    }
+    if (/[\\/]$/.test(decoded)) {
+      pushDir(decoded);
+      continue;
+    }
+    const lastSeg = decoded.split(/[\\/]/).pop() || "";
+    if (/\.[A-Za-z0-9]{1,12}$/.test(lastSeg)) {
+      pushDir(getPathParentDir(decoded));
+    } else {
+      pushDir(decoded);
+    }
+  }
+
+  return dirs;
+}
+
+export function resolveViewablePathCandidatesFromMessages(
+  filePath: string,
+  messages: ReadonlyArray<{ content?: string | null }>,
+  options?: {
+    preferredMessageContent?: string | null;
+    workspaceCwd?: string | null;
+  },
+): ResolvedViewablePathCandidates {
+  const trimmed = decodeFileUriToPath(filePath.trim());
+  const ellipsis = parseEllipsisPath(trimmed);
+
+  if (!ellipsis && isAbsoluteOrAnchoredPath(trimmed)) {
+    return { primaryPath: trimmed, fallbackPaths: [] };
+  }
+
+  const orderedTexts: string[] = [];
+  if (options?.preferredMessageContent) {
+    orderedTexts.push(options.preferredMessageContent);
+  }
+  for (let i = messages.length - 1; i >= 0; i -= 1) {
+    const content = messages[i]?.content;
+    if (content && content !== options?.preferredMessageContent) {
+      orderedTexts.push(content);
+    }
+  }
+
+  const anchorDirs: string[] = [];
+  const seenAnchors = new Set<string>();
+  const addAnchorDir = (dir: string | null | undefined) => {
+    if (!dir) return;
+    const clean = dir.trim().replace(/[\\/]+$/, "");
+    if (!clean) return;
+    const key = normalizeCandidateKey(clean);
+    if (!seenAnchors.has(key)) {
+      seenAnchors.add(key);
+      anchorDirs.push(clean);
+    }
+  };
+  for (const text of orderedTexts) {
+    for (const dir of extractAnchoredDirsFromText(text)) {
+      addAnchorDir(dir);
+    }
+  }
+  const trimmedCwd = options?.workspaceCwd?.trim() || "";
+
+  const candidates: string[] = [];
+  const seenCandidates = new Set<string>();
+  const pushCandidate = (candidate: string | null | undefined) => {
+    if (!candidate) return;
+    const clean = candidate.trim();
+    if (!clean) return;
+    const key = normalizeCandidateKey(clean);
+    if (!seenCandidates.has(key)) {
+      seenCandidates.add(key);
+      candidates.push(clean);
+    }
+  };
+
+  if (ellipsis) {
+    const suffixParts = ellipsis.suffix.split(/[\\/]/).filter(Boolean);
+    const normPrefix = ellipsis.prefix ? normalizeCandidateKey(ellipsis.prefix.replace(/[\\/]+$/, "")) : "";
+
+    const searchDirs = [...anchorDirs];
+    if (trimmedCwd) searchDirs.push(trimmedCwd.replace(/[\\/]+$/, ""));
+
+    for (const dir of searchDirs) {
+      const ancestors = walkAncestorDirs(dir, 8).filter((anc) =>
+        normPrefix ? normalizeCandidateKey(anc).startsWith(normPrefix) : true,
+      );
+      if (!ancestors.length) continue;
+
+      if (suffixParts.length >= 2 && ancestors.length >= 2 && dir !== trimmedCwd) {
+        pushCandidate(joinAnchorDir(ancestors[1], ellipsis.suffix));
+        pushCandidate(joinAnchorDir(ancestors[0], ellipsis.suffix));
+        for (const anc of ancestors.slice(2)) {
+          pushCandidate(joinAnchorDir(anc, ellipsis.suffix));
+        }
+      } else {
+        for (const anc of ancestors) {
+          pushCandidate(joinAnchorDir(anc, ellipsis.suffix));
+        }
+      }
+    }
+
+    if (trimmedCwd) {
+      pushCandidate(resolveWorkspaceRelativePath(ellipsis.suffix, trimmedCwd));
+    }
+    pushCandidate(ellipsis.suffix);
+    return {
+      primaryPath: candidates[0] ?? ellipsis.suffix,
+      fallbackPaths: candidates.slice(1),
+    };
+  }
+
+  const targetName = getKicadFileName(trimmed, "").toLowerCase();
+  const targetKind = getViewableFileKind(trimmed);
+  const cleanRel = trimmed.replace(/^\.[\\/]+/, "").replace(/\//g, "\\").toLowerCase();
+  const hasDirSegment = /[\\/]/.test(trimmed.replace(/^\.[\\/]+/, ""));
+
+  for (const text of orderedTexts) {
+    const matches = extractViewableFileMatches(text);
+    for (const m of [...matches].reverse()) {
+      if (parseEllipsisPath(m.path) || !isAbsoluteOrAnchoredPath(m.path)) continue;
+      if (targetKind && m.kind !== targetKind) continue;
+      if (getKicadFileName(m.path, "").toLowerCase() !== targetName) continue;
+      if (hasDirSegment) {
+        const normFull = m.path.replace(/\//g, "\\").toLowerCase();
+        if (normFull.endsWith(`\\${cleanRel}`)) {
+          pushCandidate(m.path);
+        }
+      } else {
+        pushCandidate(m.path);
+      }
+    }
+  }
+
+  for (const dir of anchorDirs) {
+    pushCandidate(joinAnchorDir(dir, trimmed));
+    const parent = getPathParentDir(dir);
+    if (parent) {
+      pushCandidate(joinAnchorDir(parent, trimmed));
+    }
+  }
+
+  if (!hasDirSegment) {
+    for (const dir of anchorDirs) {
+      const parent = getPathParentDir(dir);
+      if (!parent) continue;
+      for (const peer of PEER_ARTIFACT_SUBDIRS) {
+        pushCandidate(joinAnchorDir(joinAnchorDir(parent, peer), trimmed));
+      }
+    }
+  }
+
+  if (trimmedCwd) {
+    pushCandidate(resolveWorkspaceRelativePath(trimmed, trimmedCwd));
+  }
+  pushCandidate(trimmed);
+
+  return {
+    primaryPath: candidates[0] ?? trimmed,
+    fallbackPaths: candidates.slice(1),
+  };
+}
+
 export function resolveViewablePathFromMessages(
   filePath: string,
   messages: ReadonlyArray<{ content?: string | null }>,
 ): string {
-  const trimmed = filePath.trim();
-  if (/[\\/]/.test(trimmed)) return trimmed;
-
-  const targetName = getKicadFileName(trimmed, "").toLowerCase();
-  const targetKind = getViewableFileKind(trimmed);
-  for (let i = messages.length - 1; i >= 0; i -= 1) {
-    const text = messages[i]?.content;
-    if (!text) continue;
-    const matches = extractViewableFileMatches(text);
-    const fullMatch = [...matches]
-      .reverse()
-      .find(
-        (m) =>
-          /[\\/]/.test(m.path) &&
-          (!targetKind || m.kind === targetKind) &&
-          getKicadFileName(m.path, "").toLowerCase() === targetName,
-      );
-    if (fullMatch) {
-      return fullMatch.path;
-    }
-  }
-  return trimmed;
+  return resolveViewablePathCandidatesFromMessages(filePath, messages).primaryPath;
 }
 
 export function resolveKicadPathFromMessages(
@@ -364,18 +645,36 @@ function buildRouteTarget(
   options?: BoardViewerTargetOptions,
 ): {
   url: string;
-  state: { filePath: string; fileName: string };
+  state: BoardViewerRouteState;
 } {
-  const normalized = decodeFileUriToPath(filePath).trim();
+  let targetPath = decodeFileUriToPath(filePath).trim();
+  let fallbacks = options?.fallbackPaths ? [...options.fallbackPaths] : [];
+  if (
+    !fallbacks.length &&
+    (options?.contextMessages?.length || options?.workspaceCwd)
+  ) {
+    const resolved = resolveViewablePathCandidatesFromMessages(
+      targetPath,
+      options.contextMessages ?? [],
+      { workspaceCwd: options.workspaceCwd },
+    );
+    targetPath = resolved.primaryPath;
+    fallbacks = resolved.fallbackPaths;
+  }
+  const normalized = decodeFileUriToPath(targetPath).trim();
   const params = new URLSearchParams({ path: normalized });
   if (options?.profile) params.set("profile", options.profile);
   if (options?.sessionId) params.set("session_id", options.sessionId);
+  const state: BoardViewerRouteState = {
+    filePath: normalized,
+    fileName: getKicadFileName(normalized),
+  };
+  if (fallbacks.length > 0) {
+    state.fallbackPaths = fallbacks;
+  }
   return {
     url: `${routePath}?${params.toString()}`,
-    state: {
-      filePath: normalized,
-      fileName: getKicadFileName(normalized),
-    },
+    state,
   };
 }
 
@@ -391,7 +690,7 @@ export function buildBoardViewerTarget(
   options?: BoardViewerTargetOptions,
 ): {
   url: string;
-  state: { filePath: string; fileName: string };
+  state: BoardViewerRouteState;
 } {
   return buildRouteTarget("/board-viewer", filePath, options);
 }
@@ -408,7 +707,7 @@ export function buildSchematicViewerTarget(
   options?: BoardViewerTargetOptions,
 ): {
   url: string;
-  state: { filePath: string; fileName: string };
+  state: BoardViewerRouteState;
 } {
   return buildRouteTarget("/schematic-viewer", filePath, options);
 }
@@ -419,7 +718,7 @@ export function buildKicadViewerTarget(
 ): {
   kind: KicadFileKind;
   url: string;
-  state: { filePath: string; fileName: string };
+  state: BoardViewerRouteState;
 } {
   const kind: KicadFileKind = getKicadFileKind(filePath) ?? "pcb";
   const routePath = kind === "sch" ? "/schematic-viewer" : "/board-viewer";
@@ -441,7 +740,7 @@ export function buildImageViewerTarget(
   options?: BoardViewerTargetOptions,
 ): {
   url: string;
-  state: { filePath: string; fileName: string };
+  state: BoardViewerRouteState;
 } {
   return buildRouteTarget("/image-viewer", filePath, options);
 }
@@ -452,7 +751,7 @@ export function buildViewableViewerTarget(
 ): {
   kind: ViewableFileKind;
   url: string;
-  state: { filePath: string; fileName: string };
+  state: BoardViewerRouteState;
 } {
   const kind: ViewableFileKind = getViewableFileKind(filePath) ?? "pcb";
   const routePath =

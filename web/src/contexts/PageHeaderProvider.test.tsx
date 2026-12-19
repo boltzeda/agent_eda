@@ -27,11 +27,14 @@ let root: Root;
 function Navigate() {
   const navigate = useNavigate();
   return <nav>
+    <button onClick={() => navigate("/sessions")}>Sessions</button>
+    <button onClick={() => navigate("/chat")}>Chat</button>
     <button onClick={() => navigate("/channels")}>Channels</button>
     <button onClick={() => navigate("/other")}>Other</button>
     <button onClick={() => navigate("/empty")}>Empty</button>
     <button onClick={() => navigate("/delayed")}>Delayed</button>
     <button onClick={() => navigate("/files")}>Files</button>
+    <button onClick={() => navigate("/schematic-viewer")}>Schematic</button>
   </nav>;
 }
 
@@ -57,6 +60,9 @@ async function renderAt(path: string) {
       <Navigate />
       <PageHeaderProvider pluginTabs={[]}>
         <Routes>
+          <Route path="/sessions" element={<div>Sessions page</div>} />
+          <Route path="/chat" element={<div>Chat page</div>} />
+          <Route path="/schematic-viewer" element={<div>Schematic page</div>} />
           <Route path="/channels" element={<ChannelsPage />} />
           <Route path="/other" element={<OtherPage />} />
           <Route path="/empty" element={<div>Empty page</div>} />
@@ -119,5 +125,36 @@ describe("page header ownership", () => {
     expect(header().textContent).toBe("/delayed");
     await click("Mount page");
     expect(header().textContent).toContain("Other action");
+  });
+
+  it("navigates back through in-app history and falls back cleanly on direct deep links", async () => {
+    await renderAt("/chat");
+    const backBtn = () => container.querySelector<HTMLButtonElement>('[data-testid="page-header-back"]')!;
+    expect(backBtn().disabled).toBe(false);
+
+    await click("Schematic");
+    expect(header().textContent).toContain("/schematic-viewer");
+    expect(backBtn().disabled).toBe(false);
+
+    await act(async () => backBtn().click());
+    expect(header().textContent).toContain("/chat");
+
+    await act(async () => backBtn().click());
+    expect(header().textContent).toContain("/sessions");
+  });
+
+  it("disables back on /sessions when opened with no prior history", async () => {
+    await renderAt("/sessions");
+    const backBtn = container.querySelector<HTMLButtonElement>('[data-testid="page-header-back"]')!;
+    expect(backBtn.disabled).toBe(true);
+  });
+
+  it("routes direct viewer deep links back to /chat when there is no prior history", async () => {
+    await renderAt("/schematic-viewer");
+    const backBtn = container.querySelector<HTMLButtonElement>('[data-testid="page-header-back"]')!;
+    expect(backBtn.disabled).toBe(false);
+
+    await act(async () => backBtn.click());
+    expect(header().textContent).toContain("/chat");
   });
 });

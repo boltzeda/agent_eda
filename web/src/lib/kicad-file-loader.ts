@@ -11,6 +11,7 @@ export interface KicadViewerLocationState {
   filePath?: string;
   fileName?: string;
   workspaceCwd?: string;
+  fallbackPaths?: string[];
 }
 
 type ElectronFSWindow = Window & {
@@ -41,7 +42,16 @@ const PRIORITY_SEARCH_DIRS = new Set([
   "downloads",
   "projects",
   "project",
+  "generated",
+  "schematic",
+  "schematics",
   "pcb",
+  "boards",
+  "designs",
+  "renders",
+  "images",
+  "plots",
+  "libraries",
   "kicad",
   "output",
   "out",
@@ -49,6 +59,25 @@ const PRIORITY_SEARCH_DIRS = new Set([
   "workspace",
   ".agent_eda",
   ".hermes",
+]);
+
+const IGNORED_SEARCH_DIRS = new Set([
+  "node_modules",
+  ".git",
+  ".venv",
+  "venv",
+  ".cache",
+  "web_dist",
+  "dist",
+  "build",
+  "__pycache__",
+  ".pytest_cache",
+  ".ruff_cache",
+  ".mypy_cache",
+  ".next",
+  "target",
+  ".tox",
+  ".eggs",
 ]);
 
 async function formatDownloadError(res: Response, filePath: string): Promise<string> {
@@ -131,18 +160,29 @@ async function fetchValidText(
   return { text };
 }
 
-async function fetchFsDefaultCwd(profile: string | null): Promise<string | null> {
-  try {
-    const params = new URLSearchParams();
-    if (profile) params.set("profile", profile);
-    const suffix = params.toString() ? `?${params.toString()}` : "";
-    const res = await authedFetch(`/api/fs/default-cwd${suffix}`);
-    if (!res.ok || isHtmlResponse(res)) return null;
-    const data = (await res.json()) as { cwd?: unknown };
-    return typeof data.cwd === "string" && data.cwd.trim() ? data.cwd.trim() : null;
-  } catch {
-    return null;
+async function fetchFsDefaultCwd(
+  profile: string | null,
+  sessionId: string | null = null,
+): Promise<string | null> {
+  const tryFetch = async (includeSession: boolean): Promise<string | null> => {
+    try {
+      const params = new URLSearchParams();
+      if (profile) params.set("profile", profile);
+      if (includeSession && sessionId) params.set("session_id", sessionId);
+      const suffix = params.toString() ? `?${params.toString()}` : "";
+      const res = await authedFetch(`/api/fs/default-cwd${suffix}`);
+      if (!res.ok || isHtmlResponse(res)) return null;
+      const data = (await res.json()) as { cwd?: unknown };
+      return typeof data.cwd === "string" && data.cwd.trim() ? data.cwd.trim() : null;
+    } catch {
+      return null;
+    }
+  };
+  if (sessionId) {
+    const sessionCwd = await tryFetch(true);
+    if (sessionCwd) return sessionCwd;
   }
+  return tryFetch(false);
 }
 
 async function searchRelativeFileInDirs(
@@ -169,8 +209,8 @@ async function searchRelativeFileInDirs(
   }
 
   let checks = 0;
-  const maxChecks = 24;
-  const maxDepth = 2;
+  const maxChecks = 160;
+  const maxDepth = 8;
 
   while (queue.length > 0 && checks < maxChecks) {
     const current = queue.shift()!;
@@ -197,7 +237,13 @@ async function searchRelativeFileInDirs(
       }
 
       if (current.depth < maxDepth) {
-        const subdirs = entries.filter((entry) => entry.isDirectory && entry.path && entry.name);
+        const subdirs = entries.filter(
+          (entry) =>
+            entry.isDirectory &&
+            entry.path &&
+            entry.name &&
+            !IGNORED_SEARCH_DIRS.has(entry.name.toLowerCase()),
+        );
         subdirs.sort((a, b) => {
           const an = (a.name || "").toLowerCase();
           const bn = (b.name || "").toLowerCase();
@@ -233,9 +279,73 @@ export interface LoadKicadTextFileOptions {
   profile?: string | null;
   sessionId?: string | null;
   workspaceCwd?: string | null;
+  fallbackPaths?: string[] | null;
   routeFileName?: string | null;
   token?: string | null;
   kindLabel?: string;
+}
+
+function buildLoadCandidateEntries(
+  localPath: string,
+  fallbackPaths: ReadonlyArray<string> | null | undefined,
+  workspaceCwd: string | null,
+  sessionId: string | null,
+): Array<{ path: string; includeSession: boolean }> {
+  const candidates: Array<{ path: string; includeSession: boolean }> = [];
+  const seen = new Set<string>();
+  const push = (raw: string | null | undefined, includeSession: boolean) => {
+    if (!raw) return;
+    const path = decodeFileUriToPath(raw).trim();
+    if (!path) return;
+    const key = `${includeSession ? "1" : "0"}:${path}`;
+    if (!seen.has(key)) {
+      seen.add(key);
+      candidates.push({ path, includeSession });
+    }
+  };
+
+  push(localPath, Boolean(sessionId));
+  if (sessionId) {
+    push(localPath, false);
+  }
+  if (fallbackPaths) {
+    for (const fb of fallbackPaths) {
+      push(fb, Boolean(sessionId));
+      if (sessionId) {
+        push(fb, false);
+      }
+    }
+  }
+  if (workspaceCwd) {
+    const cwdResolved = resolveWorkspaceRelativePath(localPath, workspaceCwd);
+    if (cwdResolved && cwdResolved !== localPath) {
+      push(cwdResolved, false);
+    }
+  }
+  return candidates;
+}
+
+function stripEllipsisPrefix(filePath: string): string {
+  return filePath
+    .replace(/^.*?[\\/]+(?:\.{3,}|\u2026)[\\/]+/, "")
+    .replace(/^(?:\.[\\/])?(?:\.{3,}|\u2026)[\\/]/, "");
+}
+
+async function tryElectronReadCandidates(
+  readFile: (filePath: string) => Promise<string>,
+  localPath: string,
+  fallbackPaths: ReadonlyArray<string> | null | undefined,
+  workspaceCwd: string | null,
+): Promise<string | null> {
+  const candidates = buildLoadCandidateEntries(localPath, fallbackPaths, workspaceCwd, null);
+  for (const candidate of candidates) {
+    try {
+      return await readFile(candidate.path);
+    } catch {
+      // Try next candidate or fall through to backend HTTP loader.
+    }
+  }
+  return null;
 }
 
 async function resolveWithFallbacks<T>(options: {
@@ -243,22 +353,20 @@ async function resolveWithFallbacks<T>(options: {
   profile: string | null;
   sessionId: string | null;
   workspaceCwd: string | null;
+  fallbackPaths?: ReadonlyArray<string> | null;
   fetchUrl: (url: string, labelPath: string) => Promise<{ value: T } | { error: string }>;
   fetchDevFs: (fsUrl: string) => Promise<T | null>;
 }): Promise<T> {
-  const { localPath, profile, sessionId, workspaceCwd, fetchUrl, fetchDevFs } = options;
-  const candidates: Array<{ path: string; includeSession: boolean }> = [
-    { path: localPath, includeSession: Boolean(sessionId) },
-  ];
-  if (sessionId) {
-    candidates.push({ path: localPath, includeSession: false });
-  }
-  if (workspaceCwd) {
-    const cwdResolved = resolveWorkspaceRelativePath(localPath, workspaceCwd);
-    if (cwdResolved && cwdResolved !== localPath) {
-      candidates.push({ path: cwdResolved, includeSession: false });
-    }
-  }
+  const {
+    localPath,
+    profile,
+    sessionId,
+    workspaceCwd,
+    fallbackPaths,
+    fetchUrl,
+    fetchDevFs,
+  } = options;
+  const candidates = buildLoadCandidateEntries(localPath, fallbackPaths, workspaceCwd, sessionId);
 
   let lastErrorMessage = `Failed to load ${getKicadFileName(localPath)}`;
 
@@ -273,30 +381,50 @@ async function resolveWithFallbacks<T>(options: {
     lastErrorMessage = result.error;
   }
 
-  const isRelativePath =
-    !isAbsoluteFilesystemPath(localPath) &&
-    !localPath.startsWith("~") &&
-    !localPath.startsWith("\\\\");
+  const isRelativeCandidate = (value: string): boolean =>
+    Boolean(value) &&
+    !isAbsoluteFilesystemPath(value) &&
+    !value.startsWith("~") &&
+    !value.startsWith("\\\\");
 
-  if (isRelativePath) {
-    const managedParams = new URLSearchParams({ path: localPath });
+  const relativeFallback = [localPath, ...(fallbackPaths ?? [])]
+    .map((p) => stripEllipsisPrefix(decodeFileUriToPath(p).trim()))
+    .find(isRelativeCandidate);
+
+  if (relativeFallback) {
+    const managedParams = new URLSearchParams({ path: relativeFallback });
     if (profile) managedParams.set("profile", profile);
-    const managedResult = await fetchUrl(`/api/files/download?${managedParams.toString()}`, localPath);
+    const managedResult = await fetchUrl(
+      `/api/files/download?${managedParams.toString()}`,
+      relativeFallback,
+    );
     if ("value" in managedResult) return managedResult.value;
 
-    const defaultCwd = await fetchFsDefaultCwd(profile);
-    if (defaultCwd) {
-      const defaultCandidate = resolveWorkspaceRelativePath(localPath, defaultCwd);
-      if (defaultCandidate && defaultCandidate !== localPath) {
-        const params = new URLSearchParams({ path: defaultCandidate });
+    const sessionCwd = sessionId ? await fetchFsDefaultCwd(profile, sessionId) : null;
+    const defaultCwd = await fetchFsDefaultCwd(profile, null);
+    const uniqueRoots: string[] = [];
+    const seenRoots = new Set<string>();
+    for (const root of [workspaceCwd, sessionCwd, defaultCwd]) {
+      if (!root || !root.trim()) continue;
+      const trimmed = root.trim();
+      const key = trimmed.toLowerCase();
+      if (!seenRoots.has(key)) {
+        seenRoots.add(key);
+        uniqueRoots.push(trimmed);
+      }
+    }
+
+    for (const root of uniqueRoots) {
+      const rootCandidate = resolveWorkspaceRelativePath(relativeFallback, root);
+      if (rootCandidate && rootCandidate !== relativeFallback) {
+        const params = new URLSearchParams({ path: rootCandidate });
         if (profile) params.set("profile", profile);
-        const res = await fetchUrl(`/api/fs/download?${params.toString()}`, defaultCandidate);
+        const res = await fetchUrl(`/api/fs/download?${params.toString()}`, rootCandidate);
         if ("value" in res) return res.value;
       }
     }
 
-    const searchRoots = [workspaceCwd, defaultCwd].filter((v): v is string => Boolean(v && v.trim()));
-    const matchedPath = await searchRelativeFileInDirs(localPath, searchRoots, profile);
+    const matchedPath = await searchRelativeFileInDirs(relativeFallback, uniqueRoots, profile);
     if (matchedPath) {
       const params = new URLSearchParams({ path: matchedPath });
       if (profile) params.set("profile", profile);
@@ -328,6 +456,7 @@ export async function loadKicadTextFile({
   profile = null,
   sessionId = null,
   workspaceCwd = null,
+  fallbackPaths = null,
   routeFileName = null,
   token = null,
   kindLabel = "KiCad",
@@ -337,8 +466,18 @@ export async function loadKicadTextFile({
   const win = window as ElectronFSWindow;
 
   if (win.electronFS?.readFile && !isRemoteUrl(localPath)) {
-    text = await win.electronFS.readFile(localPath);
-  } else if (
+    const electronText = await tryElectronReadCandidates(
+      win.electronFS.readFile,
+      localPath,
+      fallbackPaths,
+      workspaceCwd,
+    );
+    if (electronText !== null) {
+      text = electronText;
+    }
+  }
+
+  if (!text &&
     import.meta.env.VITE_NODE_URL &&
     !isAbsoluteFilesystemPath(localPath) &&
     !localPath.startsWith("~") &&
@@ -366,12 +505,13 @@ export async function loadKicadTextFile({
     } else {
       throw new Error(`Download response did not contain a valid URL or ${kindLabel} file content`);
     }
-  } else if (!isRemoteUrl(localPath)) {
+  } else if (!text && !isRemoteUrl(localPath)) {
     text = await resolveWithFallbacks<string>({
       localPath,
       profile,
       sessionId,
       workspaceCwd,
+      fallbackPaths,
       fetchUrl: async (url, labelPath) => {
         const res = await fetchValidText(url, labelPath, kindLabel);
         return "text" in res ? { value: res.text } : { error: res.error };
@@ -385,7 +525,7 @@ export async function loadKicadTextFile({
         return null;
       },
     });
-  } else {
+  } else if (!text) {
     const res = await fetch(localPath);
     if (!res.ok) throw new Error(`HTTP ${res.status} loading ${getKicadFileName(localPath)}`);
     text = await res.text();
@@ -423,22 +563,33 @@ export async function loadImageFile({
   profile = null,
   sessionId = null,
   workspaceCwd = null,
+  fallbackPaths = null,
   routeFileName = null,
 }: Omit<LoadKicadTextFileOptions, "token" | "kindLabel">): Promise<LoadedImageFile> {
   const localPath = decodeFileUriToPath(rawPath).trim();
   const inferredMime = getImageMimeType(localPath) || "application/octet-stream";
   const win = window as ElectronFSWindow;
-  let rawBlob: Blob;
+  let rawBlob: Blob | null = null;
 
   if (win.electronFS?.readFile && !isRemoteUrl(localPath) && inferredMime === "image/svg+xml") {
-    const text = await win.electronFS.readFile(localPath);
-    rawBlob = new Blob([text], { type: "image/svg+xml" });
-  } else if (!isRemoteUrl(localPath)) {
+    const electronText = await tryElectronReadCandidates(
+      win.electronFS.readFile,
+      localPath,
+      fallbackPaths,
+      workspaceCwd,
+    );
+    if (electronText !== null) {
+      rawBlob = new Blob([electronText], { type: "image/svg+xml" });
+    }
+  }
+
+  if (!rawBlob && !isRemoteUrl(localPath)) {
     rawBlob = await resolveWithFallbacks<Blob>({
       localPath,
       profile,
       sessionId,
       workspaceCwd,
+      fallbackPaths,
       fetchUrl: async (url, labelPath) => {
         const res = await fetchValidBlob(url, labelPath, "image");
         return "blob" in res ? { value: res.blob } : { error: res.error };
@@ -451,7 +602,7 @@ export async function loadImageFile({
         return null;
       },
     });
-  } else {
+  } else if (!rawBlob) {
     const res = await fetch(localPath);
     if (!res.ok) throw new Error(`HTTP ${res.status} loading ${getKicadFileName(localPath)}`);
     if (isHtmlResponse(res)) {
