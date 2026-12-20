@@ -10,7 +10,7 @@ Agent-EDA provides an interactive `eda` CLI and dashboard for circuit design,
 component research, KiCad library generation, schematic capture, simulation,
 firmware handoff, and PCB layout.
 
-[Prerequisites](#prerequisites) · [Installation](#installation) · [First steps](#first-steps) · [Commands](#commands) · [Updates](#updates) · [Troubleshooting](#troubleshooting)
+[Prerequisites](#prerequisites) · [Installation](#installation) · [First steps](#first-steps) · [BoltzPCB models](#boltzpcb-hosted-models) · [Commands](#commands) · [Updates](#updates) · [Troubleshooting](#troubleshooting)
 
 
 ## Prerequisites
@@ -91,47 +91,8 @@ powershell -NoProfile -ExecutionPolicy Bypass -File .\setup-hermes.ps1
 eda model
 eda
 ```
-
 The same setup line works from Command Prompt; reopen the window afterward so
 it receives the updated User PATH.
-
-### What setup installs
-
-| Component | Location |
-|---|---|
-| Pinned runtime — Python, uv, Node.js, pnpm, ffmpeg, ripgrep, just, Chromium, cua-driver | `~/.agent_eda/tools` · `%LOCALAPPDATA%\agent-eda\tools` |
-| 12 isolated EDA tool environments | `tools/tool_environments/` in the checkout |
-| Firmware toolchain — Arduino CLI, AVR core, avr8js | `tools/tool_environments/firmware_workflow/` |
-| `eda` / `hermes` launchers | `~/.local/bin` · `%LOCALAPPDATA%\agent-eda\bin`, added to PATH |
-| 9 EDA tool plugins — registered **and enabled** | profile `plugins/` folder |
-| Bundled skills + BoltzPCB persona | profile `skills/`, `SOUL.md` |
-| Update channel `main` | profile `config.yaml` |
-
-Profile home: `~/.agent_eda` (Linux / macOS) · `%LOCALAPPDATA%\agent-eda`
-(Windows). Rerunning setup is safe — unchanged components are reused.
-
-### Activate in an existing shell
-
-```bash
-source ./activate    # Linux / macOS / WSL2
-```
-
-```powershell
-. .\activate.ps1     # Windows
-```
-
-Required before running repository scripts manually, e.g.
-`python -m tools.setup_tool_environments.py`.
-
-### Tool environment repair
-
-```bash
-python3 tools/setup_tool_environments.py                                 # all tools
-python3 tools/setup_tool_environments.py --tool pcb_workflow             # one tool
-python3 tools/setup_tool_environments.py --tool kicad_schematic_generate --recreate
-```
-
-Tool environments use Python 3.12 — the schematic generator requires it.
 
 ## First steps
 
@@ -155,6 +116,51 @@ footprints, feedback network, simulation assumptions, and PCB constraints before
 generating the KiCad schematic and two-layer board.
 ```
 
+### Verify
+
+```bash
+eda doctor           # reports installation problems
+eda status           # runtime, provider, profile, and tool status
+eda plugins list     # the nine EDA plugins, all enabled
+kicad-cli version    # KiCad reachable (required for schematic/PCB tools)
+```
+
+## BoltzPCB hosted models
+
+Agent-EDA can run on BoltzPCB's hosted models — deepseek, Qwen, listed live from the gateway.
+
+1. Get an API key at [app.boltzmann.co/home](https://app.boltzmann.co/home).
+2. `eda model` choose the boltzpcb hosted model and paste the key at the hidden prompt `skip the url` and choose the model you need from the listed one.
+   The key is validated against the auth service **and** the model gateway
+   before it is saved.
+3. Start a new `eda` session — the models appear in `/model` and are set as
+   the default.
+
+| Command | Purpose |
+|---|---|
+| `eda model` | choose boltz pcb hosted model and choose models frm the lsited models if want to replace the key follow the same steps|
+| `/boltz-pcb_login --replace` | Replace an existing key |
+| `/boltz-pcb_status` | Show connection and account details |
+| `/boltz-pcb_logout` | Remove the saved key |
+
+## Session video (`/showcase`)
+
+Generate a narrated walkthrough video of a design session — 16:9 1080p MP4
+with voiceover and burned-in captions, rendered locally from the session's
+KiCad and design artifacts.
+
+```
+/showcase                # asks for scope and duration
+/showcase focus on the buck converter ripple and the 3D routing view
+```
+
+| Prompt | Choices |
+|---|---|
+| Scope | Recent experiment · whole chat · specific project |
+| Duration | ~30 s · ~60 s · ~90–120 s · auto-fit |
+
+Aliases: `/video`, `/reel`.
+
 ## Commands
 
 | Command | Purpose |
@@ -167,9 +173,11 @@ generating the KiCad schematic and two-layer board.
 | `eda doctor` | Diagnose installation and environment problems |
 | `eda update` | Update the checkout from Agent-EDA `origin` |
 | `eda setup` | Run setup and dependency checks |
+| `eda plugins list` | Show installed plugins and their enabled state |
 | `/help` | Show in-session commands |
 | `/model` | Change provider/model during a session |
 | `/skills` | Browse available skills |
+| `/showcase` | Generate a narrated 1080p video walkthrough of this session (`/video`, `/reel`) |
 | `/update` | Update from inside an active CLI session |
 
 `/update` is an in-session command. In a normal terminal use `eda update`; do
@@ -184,45 +192,85 @@ git status
 eda update
 ```
 
-Setup records this install's update channel as **main**, so `eda update`
-fetches and applies the latest commit on `main` — no release wait, no manual
-`git pull`. To follow published releases instead, switch channels with
-`eda update --set-channel stable` (and back with `--set-channel main`); the
-choice is stored per install in the profile's `config.yaml` and setup never
-overrides it.
-
-The updater preserves `.agent_eda` profile data and rebuilds generated assets
-when the checkout changes. If the checkout came from an older pinned-release
-layout and cannot fast-forward to the current Agent-EDA history, make a fresh clone
-instead of merging unrelated histories.
-
-Hermes remains a reviewed upstream source. A Hermes update is not installed
-automatically: fetch it, inspect the diff, reconcile Agent-EDA patches, run the
-qualification checks, and then publish a tested Agent-EDA commit.
-
 ## Troubleshooting
 
-**`eda` is not found.** Activate the checkout in the current terminal with
-`source ./activate` (PowerShell: `. .\activate.ps1`), or add the installer's
-bin directory to PATH and open a new terminal.
+### Setup
 
-If Windows setup succeeded but `eda` is still not found in PowerShell, run
-`$env:Path += ";$env:LOCALAPPDATA\agent-eda\bin"` to update the current session's PATH.
+**`WinError 206` / "path too long" during setup (Windows).** Enable long paths
+in an **admin** PowerShell, restart Windows, rerun setup:
 
-**Setup appears stuck.** The first setup provisions Python, Node, pnpm, and
-tool environments. Allow several minutes and rerun the setup command if it was
-interrupted.
+```powershell
+New-ItemProperty -Path "HKLM:\SYSTEM\CurrentControlSet\Control\FileSystem" -Name LongPathsEnabled -Value 1 -PropertyType DWORD -Force
+```
 
-**A provider does not respond.** Run `eda model`, select a configured provider,
-and check `eda status`. Agent-EDA does not require external portal authentication.
+**`activate.ps1` blocked — "running scripts is disabled".** Use the
+`-ExecutionPolicy Bypass` flag shown in Installation, or
+`Set-ExecutionPolicy -Scope Process -ExecutionPolicy Bypass` for the current
+session.
 
-**The dashboard port is busy.** Start it on another port, for example
-`eda dashboard --port 9120`, or stop the process currently listening on the
-reported port.
+**Setup interrupted ("finishing an interrupted setup/update").** Rerun the
+same command — setup and `eda update` both complete the work still owed.
 
-**A KiCad tool fails to import.** Rebuild its isolated environment with
-`python3 tools/setup_tool_environments.py --tool TOOL --recreate`, then rerun
-the tool's doctor or entrypoint check.
+**`ModuleNotFoundError: No module named 'ruamel'` when running a repo script.**
+The system Python lacks the runtime's dependencies. Activate the checkout
+first (`source ./activate` / `. .\activate.ps1`) and run scripts with that
+`python`. Setup itself already uses the correct interpreter.
+
+### `eda` command
+
+**`eda` is not found.** Open a new terminal (setup registers PATH for new
+windows only). In the current Windows PowerShell session:
+`$env:Path += ";$env:LOCALAPPDATA\agent-eda\bin"`. In an existing Linux shell:
+`source ./activate`.
+
+**CLI shows "Agent-EDA has been suspended".** Ctrl+Z paused the process —
+resume with `fg`.
+
+### Tools and plugins
+
+**Plugin "not found", or tools "deferred to the next session".** Check
+`eda plugins list`; enable with `eda plugins enable NAME`. Tool surfaces are
+fixed when a session starts — always open a **new** `eda` session after
+installing or enabling; a running chat never gains tools mid-session.
+
+**`SKILL.md not found` while loading a plugin.** Rerun setup, or after
+activating: `python -m tools.install_tool_plugins` — it ships each adapter's
+skill folder.
+
+**KiCad tool fails to import.** Rebuild its environment:
+`python3 tools/setup_tool_environments.py --tool TOOL --recreate`.
+
+**`kicad-cli` not found.** Install KiCad 10 and confirm `kicad-cli version`
+prints. Without it, schematic/library/PCB tools cannot run.
+
+### Updates
+
+**`eda update` says "nothing to update to" / holds at one commit.** The
+install tracks the stable release channel. Switch to commit-following with
+`eda update --set-channel main`.
+
+**"~1 user-modified (kept)" during skill sync.** Informational — your edited
+skills were preserved. Inspect with `hermes skills list-modified`.
+
+### Dashboard
+
+**Dashboard port busy (`BACKEND_PORT_IN_USE`).** Another process holds the
+port: `eda dashboard --port 9120` (or `--port 0` for a free port), or stop the
+process listening on 9119.
+
+**Dashboard shows an old UI after updating.** Restart `eda dashboard`. If
+still stale, rebuild the frontend and start it again:
+`source ./activate` then `pnpm --dir web run build`.
+
+### Providers
+
+**`storage_unavailable` at startup.** No model is configured yet — run
+`eda model`, pick a provider, then restart.
+
+**Boltzmann login: "auth service accepted the key, but the model gateway
+rejected it".** The key is rotated out for inference — request a fresh key at
+[app.boltzmann.co/home](https://app.boltzmann.co/home) and run
+`eda model` again. Nothing was saved.
 
 ## License
 
