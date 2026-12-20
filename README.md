@@ -91,47 +91,8 @@ powershell -NoProfile -ExecutionPolicy Bypass -File .\setup-hermes.ps1
 eda model
 eda
 ```
-
 The same setup line works from Command Prompt; reopen the window afterward so
 it receives the updated User PATH.
-
-### What setup installs
-
-| Component | Location |
-|---|---|
-| Pinned runtime — Python, uv, Node.js, pnpm, ffmpeg, ripgrep, just, Chromium, cua-driver | `~/.agent_eda/tools` · `%LOCALAPPDATA%\agent-eda\tools` |
-| 12 isolated EDA tool environments | `tools/tool_environments/` in the checkout |
-| Firmware toolchain — Arduino CLI, AVR core, avr8js | `tools/tool_environments/firmware_workflow/` |
-| `eda` / `hermes` launchers | `~/.local/bin` · `%LOCALAPPDATA%\agent-eda\bin`, added to PATH |
-| 9 EDA tool plugins — registered **and enabled** | profile `plugins/` folder |
-| Bundled skills + BoltzPCB persona | profile `skills/`, `SOUL.md` |
-| Update channel `main` | profile `config.yaml` |
-
-Profile home: `~/.agent_eda` (Linux / macOS) · `%LOCALAPPDATA%\agent-eda`
-(Windows). Rerunning setup is safe — unchanged components are reused.
-
-### Activate in an existing shell
-
-```bash
-source ./activate    # Linux / macOS / WSL2
-```
-
-```powershell
-. .\activate.ps1     # Windows
-```
-
-Required before running repository scripts manually, e.g.
-`python -m tools.setup_tool_environments.py`.
-
-### Tool environment repair
-
-```bash
-python3 tools/setup_tool_environments.py                                 # all tools
-python3 tools/setup_tool_environments.py --tool pcb_workflow             # one tool
-python3 tools/setup_tool_environments.py --tool kicad_schematic_generate --recreate
-```
-
-Tool environments use Python 3.12 — the schematic generator requires it.
 
 ## First steps
 
@@ -166,8 +127,7 @@ kicad-cli version    # KiCad reachable (required for schematic/PCB tools)
 
 ## BoltzPCB hosted models
 
-Agent-EDA can run on BoltzPCB's hosted models — deepseek, Qwen, GLM, inkling,
-and more, listed live from the gateway.
+Agent-EDA can run on BoltzPCB's hosted models — deepseek, Qwen, listed live from the gateway.
 
 1. Get an API key at [app.boltzmann.co/home](https://app.boltzmann.co/home).
 2. In `eda`, run `/boltz-pcb_login` and paste the key at the hidden prompt.
@@ -178,7 +138,7 @@ and more, listed live from the gateway.
 
 | Command | Purpose |
 |---|---|
-| `/boltz-pcb_login` | Log in and enable BoltzPCB models |
+| `eda model` | choose boltz pcb hosted model and choose models frm the lsited models if want to replace the key follow the same steps|
 | `/boltz-pcb_login --replace` | Replace an existing key |
 | `/boltz-pcb_status` | Show connection and account details |
 | `/boltz-pcb_logout` | Remove the saved key |
@@ -231,23 +191,6 @@ Agent-EDA is updated from its GitHub repository:
 git status
 eda update
 ```
-
-Setup records this install's update channel as **main**, so `eda update`
-fetches and applies the latest commit on `main` — no release wait, no manual
-`git pull`. To follow published releases instead, switch channels with
-`eda update --set-channel stable` (and back with `--set-channel main`); the
-choice is stored per install in the profile's `config.yaml` and setup never
-overrides it.
-
-The updater preserves `.agent_eda` profile data and rebuilds generated assets
-when the checkout changes. If a previous `eda update` was interrupted, rerun
-it — the updater completes the work it still owed. If the checkout came from
-an older pinned-release layout and cannot fast-forward to the current
-Agent-EDA history, make a fresh clone instead of merging unrelated histories.
-
-Hermes remains a reviewed upstream source. A Hermes update is not installed
-automatically: fetch it, inspect the diff, reconcile Agent-EDA patches, run the
-qualification checks, and then publish a tested Agent-EDA commit.
 
 ## Troubleshooting
 
@@ -324,13 +267,10 @@ still stale, rebuild the frontend and start it again:
 **`storage_unavailable` at startup.** No model is configured yet — run
 `eda model`, pick a provider, then restart.
 
-**"Codex token refresh failed. Your session has ended."** Re-authenticate:
-`eda auth add openai-codex --type oauth`.
-
 **Boltzmann login: "auth service accepted the key, but the model gateway
 rejected it".** The key is rotated out for inference — request a fresh key at
 [app.boltzmann.co/home](https://app.boltzmann.co/home) and run
-`/boltz-pcb_login` again. Nothing was saved.
+`eda model` again. Nothing was saved.
 
 ## License
 
