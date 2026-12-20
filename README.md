@@ -130,7 +130,7 @@ kicad-cli version    # KiCad reachable (required for schematic/PCB tools)
 Agent-EDA can run on BoltzPCB's hosted models — deepseek, Qwen, listed live from the gateway.
 
 1. Get an API key at [app.boltzmann.co/home](https://app.boltzmann.co/home).
-2. In `eda`, run `/boltz-pcb_login` and paste the key at the hidden prompt.
+2. `eda model` choose the boltzpcb hosted model and paste the key at the hidden prompt `skip the url` and choose the model you need from the listed one.
    The key is validated against the auth service **and** the model gateway
    before it is saved.
 3. Start a new `eda` session — the models appear in `/model` and are set as
