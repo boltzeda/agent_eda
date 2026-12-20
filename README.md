@@ -139,7 +139,6 @@ Agent-EDA can run on BoltzPCB's hosted models — deepseek, Qwen, listed live fr
 | Command | Purpose |
 |---|---|
 | `eda model` | choose boltz pcb hosted model and choose models frm the lsited models if want to replace the key follow the same steps|
-| `/boltz-pcb_login --replace` | Replace an existing key |
 | `/boltz-pcb_status` | Show connection and account details |
 | `/boltz-pcb_logout` | Remove the saved key |
 
