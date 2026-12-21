@@ -1,0 +1,338 @@
+* PSpice Model Editor - Version 17.2.0
+*$
+.SUBCKT NCV12711 UVLO FB SS RT COMP CS GND DRV Vcc Vin  
+*********************************************************************
+* ON Semiconductor                                                  *
+* NCV12711 developed by Yann Vaquette, Toulouse (FRANCE)            *
+* e-mail: yann.vaquette@onsemi.com                                  *
+* OrCAD PSpice compatible                                           *
+*                                                                   *
+* Last modified: September 18th 2020                                *
+*											  *
+* Limiations:									  *
+* The following protections have not been inserted in this model:   *
+* Autorecovery                                                      *
+*********************************************************************
+* source NCV12711
+*.EXTERNAL OUTPUT CS
+*.EXTERNAL OUTPUT FB
+*.EXTERNAL OUTPUT RT
+*.EXTERNAL OUTPUT SS
+*.EXTERNAL OUTPUT COMP
+*.EXTERNAL OUTPUT Vcc
+*.EXTERNAL OUTPUT Vin
+*.EXTERNAL OUTPUT DRV
+*.EXTERNAL OUTPUT UVLO
+*.EXTERNAL OUTPUT GND
+V_VrefOP         N3153761 GND 2.5
+V_VRST         N3033074 GND 300m
+V_VSTBY         N3032080 GND 350m
+G_G12         GND N3248601 N3248559 GND {gm}
+I_I2         GND N3248601 DC {b}  
+G_G13         GND RAMP N3248937 GND 1
+X_S5    Q GND N2996591 GND Controller_S5 
+E_E3         UVLOOB GND VALUE { if(V(N3026833, GND)<2.5,5,0) }
+V_VIC         N3248601 CT 0Vdc
+R_R21         N3249063 CT  100G TC=0,0 
+R_R17         VCC N3049561  1k TC=0,0 
+X_U139         $D_LO $D_LO LATCH_RST N3051809 LATCH N3052957 DLAT_RESET 
+I_ISS         VREF SS DC 15u  
+X_U142         N3065072 N3065150 $G_DPWR $G_DGND delay PARAMS:
++ DELAY=75ns TOL=10 IO_LEVEL=0 MNTYMXDLY=0
+V_VCCon         N3168854 GND 7.5
+R_R19         GND CLOCK  10k TC=0,0 
+X_U166         N3302557 N3006462 $G_DPWR $G_DGND delay PARAMS:
++ DELAY=100ns TOL=10 IO_LEVEL=0 MNTYMXDLY=0
+G_G8         SETICS GND N3225079 GND {GOPP}
+G_G5         VCC GND VALUE { if(V(SHDN, GND)>2.5,50u,0) }
+V_VSKIP         N3022349 GND 300m
+V_VSCP         N3068883 GND 312m
+D_D8         GND N3249063 DIODE_PERFECT 
+D_D3         SS VREF DIODE_PERFECT 
+R_R15         N3029432 UVLOBUF  1k TC=0,0 
+G_G10         N3115843 GND N3125433 GND 100u
+G_G6         VCC GND VALUE { if(V(STBY, GND)>2.5,750u,0) }
+X_U155         CMP CLOCK PULSE_FALLING PARAMS:  WIDTH=60ns
+G_G15         CT GND VALUE { if(V(CMP, GND)>2.5,I(V_VIC)*{dis},0) }
+R_R2         GND RAMP  1 TC=0,0 
+X_URST         N3033074 N3029432 LATCH_RST COMPARHYS PARAMS:  VHIGH=5 VLOW=0
++  VHYS=10m
+X_USS         CSLEB N3046090 SS_RST COMPARHYS PARAMS:  VHIGH=5 VLOW=0 VHYS=1m
+D_D2         N3007006 SETICS DIODE_PERFECT 
+X_USTBY         N3029432 N3032080 N3033279 COMPARHYS PARAMS:  VHIGH=5 VLOW=0
++  VHYS=50m
+X_U121         MAXDC LATCH SCP UVLOOB SKIP UVLOVCCB SS_RST N3006462 N2996243
++  $G_DPWR $G_DGND OR8
+R_R14         N3026833 UVLOO  1k TC=0,0 
+X_U88         CMP MAXDC PULSE_RISING PARAMS:  WIDTH=50ns
+G_G14         GND N3248559 SSIN GND 1
+X_S6    Q GND N3000784 CS Controller_S6 
+R_R13         GND UVLOO  1k TC=0,0 
+E_LIMIT2         N3060041 0 VALUE {LIMIT(V(N3224577),0,3)}
+V_V13         UVLOBUF N3224577 1Vdc
+G_G2         VIN N3168918 VALUE { if(V(N3168846, GND)<2.5,80m,0) }
+G_G3         VCC GND VALUE { if(V(UVLOVCC, GND)>2.5,800u,0) }
+V_V1         COMPREG N3007006 650m
+E_E9         N3125433 GND VALUE { if(V(N3116134, GND)<0.5,1,0) }
+V_V12         N3128298 GND 1
+R_R5         SETICS GND  250 TC=0,0 
+X_U127         $D_LO $D_LO N3012345 N3012263 N3003751 N3003941 DLAT_RESET 
+V_VUVLO         N3026417 GND 500m
+D_D6         N3168918 VCC DIODE_PERFECT 
+X_S4    Q GND VCC N2996591 Controller_S4 
+G_G11         GND N3225079 N3060041 GND 100u
+V_V15         CT N3248937 {Vvalley}
+X_USKIP         N3022349 COMP SKIP COMPARHYS PARAMS:  VHIGH=5 VLOW=0 VHYS=5m
+X_U165         N3100104 SCPFAULT PULSE_RISING PARAMS:  WIDTH=10ns
+C_C2         GND N3029432  5n  TC=0,0 
+V_VDRV         N2996591 DRV 0Vdc
+R_R18         GND N3225079  10k TC=0,0 
+R_R20         GND MAXDC  10k TC=0,0 
+C_C7         GND N3295678  22p  TC=0,0 
+E_E2         N3026375 UVLO UVLOO GND 3m
+E_E7         N3046090 GND SS GND 100m
+X_S10    UVLOOB GND SS GND Controller_S10 
+E_E1         UVLOVCCB GND VALUE { if(V(UVLOVCC, GND)<2.5,5,0) }
+C_C3         GND N3049561  1n  TC=0,0 
+V_V11         N3199351 N3007006 5m
+R_R8         N3007006 GND  9.09k TC=0,0 
+D_D10         N3225079 N3295678 DIODE_PERFECT 
+E_LIMIT1         SSIN 0 VALUE {LIMIT(V(N3041837),0,3)}
+X_UOCP         COMPREG N3116386 N3116134 COMPARHYS PARAMS:  VHIGH=1 VLOW=0
++  VHYS=10m
+X_U144A         N3095987 N3080578 N3073208 N3073220 N3073224 N3073239 $G_DPWR
++  $G_DGND 74HC393 PARAMS:
++ IO_LEVEL=0 MNTYMXDLY=0
+X_U141         $D_LO $D_LO N3065150 N3065072 N3065108 N3065118 DLAT_RESET 
+X_UVCCOVP         N3049561 N3049317 N3051136 COMPARHYS PARAMS:  VHIGH=5 VLOW=0
++  VHYS=10m
+X_USCP         N3065800 N3068883 SCP COMPARHYS PARAMS:  VHIGH=5 VLOW=0 VHYS=5m
+V_VOCP         N3116386 GND 890m
+V_V2         N3248859 GND {Vpeak}
+X_UUVLO         N3026375 N3026417 N3026833 COMPARHYS PARAMS:  VHIGH=5 VLOW=0
++  VHYS=5u
+D_D5         GND N3007006 DIODE_PERFECT 
+E_E6         VREF GND VALUE { if(V(STBY, GND)>2.5,5,0) }
+G_G4         UVLO GND UVLOOB GND 1u
+C_C1         GND UVLOO  2n  TC=0,0 
+X_U126         Q N3012263 PULSE_RISING PARAMS:  WIDTH=10ns
+X_S11    N3065108 GND N3065800 GND Controller_S11 
+V_VSTART         N3016596 GND 3.7
+I_I1         GND SETICS DC 1m  
+X_U156         LATCH_RST N3080578 PULSE_RISING PARAMS:  WIDTH=10ns
+R_R16         GND N3041837  1 TC=0,0 
+X_U161         N3115843 N3128298 OCP COMPARHYS PARAMS:  VHIGH=1 VLOW=0 VHYS=10m
+R_R7         COMP VREF  5k TC=0,0 
+C_C5         N3115843 GND  3u IC=0 
+X_U157         SCP N3095987  $G_DPWR $G_DGND INV
+G_G7         GND N3041837 SS GND 1
+X_S13    LATCH_RST GND N3115843 GND Controller_S13 
+V_VccOVP         N3049317 GND 28
+X_U120         N3073208 N3073220 N3073224 N3073239 N3100092 N3100096 N3100100
++  N3100104 N3100108 N3100112 N3100116 N3213365 N3100120 N3100124 $G_DPWR $G_DGND
++  74HC42 PARAMS:
++ IO_LEVEL=0 MNTYMXDLY=0
+X_U62         CT N3248859 CMP COMPARHYS PARAMS:  VHIGH=5 VLOW=100M VHYS=
++ {Vpeak-Vvalley}
+C_C6         CT GND  {Ct} IC=0 
+R_R23         N3274449 N3295678  10 TC=0,0 
+E_E10         N3274449 GND VALUE { if(V(N3238575, GND)<0,0,2.5*(V(N3238575,
++  GND))) }
+R_R6         COMP COMPREG  100k TC=0,0 
+X_UCS         CSLEB N3199351 N3302557 COMPARHYS PARAMS:  VHIGH=5 VLOW=0 VHYS=1m
+G_G9         GND N3115843 N3116134 GND 100u
+X_U106         $D_LO $D_LO N2996243 CLOCK Q QB DLAT_RESET 
+R_R1         N3000784 RAMP  19k TC=0,0 
+E_E5         RT GND SSIN GND 500m
+X_U162         VCC N3168854 N3168846 COMPARHYS PARAMS:  VHIGH=5 VLOW=0
++  VHYS=100m
+R_R22         GND N3248559  1 TC=0,0 
+X_U140         Q N3065072 PULSE_RISING PARAMS:  WIDTH=10ns
+X_U128         N3012263 N3012345 $G_DPWR $G_DGND delay PARAMS:
++ DELAY=100ns TOL=10 IO_LEVEL=0 MNTYMXDLY=0
+X_U135         $D_LO $D_LO LATCH_RST N3033279 STBY SHDN DLAT_RESET 
+X_U138         N3051136 OCP SCPFAULT N3051809 $G_DPWR $G_DGND OR3
+E_E4         UVLOBUF GND UVLO GND 1
+X_S12    N3065118 GND N3065800 CS Controller_S12 
+X_S7    N3003751 GND CS GND Controller_S7 
+X_UVCC         VIN N3016596 UVLOVCC COMPARHYS PARAMS:  VHIGH=5 VLOW=0 VHYS=200m
+V_V14         COMP N3238575 1.4Vdc
+E_E13         CSLEB GND VALUE { if(V(N3003751, GND)<2.5,V(CS),0) }
+X_U167         N3153761 FB COMP GND ampsimp12711 PARAMS:  ISINK=20M,
++  ISOURCE=500U, VHIGH=4, VLOW=100M, POLE=50, GAIN=31622
+.PARAM  ichg1={(vpeak-vvalley)*ct/t10} vpeak=2.5 t20={(1-maxdc)/fswmin} idis=
++ {(vpeak-vvalley)*ct/t2} gm={a} t1={maxdc/fsw} idis1={(vpeak-vvalley)*ct/t20}
++  vmin=0 dis={(1+(t1/t2))} t2={(1-maxdc)/fsw} t10={maxdc/fswmin} ichg=
++ {(vpeak-vvalley)*ct/t1} vvalley=1 ct=100p fswmin=25k b={ichg-a*vfold} maxdc=0.9
++  a={(ichg-ichg1)/(vfold-vmin)} vfold=3
+.ENDS
+*$
+.SUBCKT COMPARHYS NINV INV OUT params: VHIGH=5 VLOW=100m VHYS=50m
+E2 HYS NINV Value = { IF ( V(OUT) > {(VHIGH+VLOW)/2}, {VHYS}, 0 ) }
+E1 4 0 Value = { IF ( V(HYS,INV) > 0, {VHIGH}, {VLOW} ) }
+RO 4 OUT 100
+CO OUT 0 100PF
+.ENDS
+*$
+.model DIODE_PERFECT d
++ n=0.01
++ rs=1m
++ cjo=10p
++ bv=100
++ tt=10n
+.ENDS
+*$
+.SUBCKT DLAT_RESET D LAT R S Q Qbar
+X_U1         R N565256  $G_DPWR $G_DGND INV
+X_U2         N565256 S N565274  $G_DPWR $G_DGND AND2
+X_U3         D LAT R N565274 Q QBAR $G_DPWR $G_DGND DLATRSH
+.ENDS
+*$
+*************
+.SUBCKT AMPSIMP12711 20 8  3 100 PARAMS: ISINK= 20M ISOURCE=500U VHIGH=4 VLOW=100M POLE=50 GAIN=31622
+*   	       +  - OUT
+RDUM 100 21 1m
+*RGNDD 21 0 1m
+RIN 20 8 8MEG
+CP1 11 21 {1/(6.28*(GAIN/100U)*POLE)}
+E1 5 21 11 21 1
+R9 5 2 5
+D14 2 13 DMOD
+IS 13 21 {ISINK/100}	; mA
+Q1 21 13 16 QPMOD
+*ISRC 7 3 {ISOURCE}		; uA
+RSRC 7 3 5k
+D12 3 7 DMOD
+D15 21 11 DCLAMP
+G1 21 11 20 8 100U
+V1 7 21 {VHIGH-0.6V}
+V4 3 16 {VLOW-38MV}
+RP1 11 21 {GAIN/100U}
+.MODEL QPMOD PNP
+.MODEL DCLAMP D (RS=10 BV=10 IBV=0.01 TT=10n CJO=10P)
+.MODEL DMOD D (TT=10N CJO=10P)
+.ENDS AMPSIMP12711
+*$
+*************
+.subckt DELAY  IN OUT 
+*******************************************************************************
+* Delay Line
+*******************************************************************************
+* Delay Line: Parameterized delay
+*
+* MicroSim
+* muw   12/06/89        Created
+*
+*   Note:  This model is not supported by the Basics package.
+*   ~~~~~~~~~~~~~~~~~~
+* This subcircuit is parameterized: the length of the delay
+* is set by the DELAY parameter, and the tolerance is set by 
+* the TOL parameter. The delay is in seconds, the tolerance 
+* is in percent.  The default is a 50nS delay line with a 10%
+* tolerance.
+*
+* Example:
+*
+* Xnnn inpin outpin DELAY PARAMS: DELAY=20nS TOL=5
+*
+* This creates a delay line from "inpin" to "outpin"
+* which has a 20ns typical delay, and a 5% tolerance.
+* (The min delay will be 19ns, the max will be 21ns.)
++	optional: DPWR=$G_DPWR DGND=$G_DGND
++	params: DELAY=50NS TOL=10 MNTYMXDLY=0 IO_LEVEL=0 
+U1 dlyline DPWR DGND
++	IN   OUT 
++	DLYMODEL IO_STD MNTYMXDLY={MNTYMXDLY} IO_LEVEL={IO_LEVEL} 
+.model DLYMODEL udly (
++	DLYMN={DELAY - (DELAY*(TOL/100))}
++	DLYTY={DELAY}
++	DLYMX={DELAY + (DELAY*(TOL/100))}
++	)
+*******************************************************************************
+* Digital Capacitive Load
+*******************************************************************************
+.ENDS
+*$
+.SUBCKT Pulse_Rising In Pulse params: Width=100ns
+*****************************************
+* Creation: Thierry SUTTO               *
+*     Date: 18 SEP 2003                 *
+* Based on: n/a                         *
+*****************************************
+* The pulse is generated when a rising  *
+* edge is detected on IN pin.           *
+* The pulse width is adjustable         *
+*****************************************
+X_U3         N387418 N387312 PULSE  $G_DPWR $G_DGND AND2
+X_U1         N387312 N387348 $G_DPWR $G_DGND DELAY PARAMS: DELAY={Width} TOL=10 IO_LEVEL=0 MNTYMXDLY=0
+X_U4         N387430 N387418 $G_DPWR $G_DGND DELAY PARAMS: DELAY=5n TOL=10 IO_LEVEL=0 MNTYMXDLY=0
+X_U5         IN N387312 $G_DPWR $G_DGND BUF
+X_U2         N387348 N387312 N387430 $G_DPWR $G_DGND XOR
+.ENDS
+*$
+.SUBCKT Pulse_Falling IN Pulse params: Width=100ns
+*****************************************
+* Creation: Thierry SUTTO               *
+*     Date: 18 SEP 2003                 *
+* Based on: n/a                         *
+*****************************************
+* The pulse is generated when a falling *
+* edge is detected on IN pin.           *
+* The width of the pulse is an          *
+* adjustable param.                     *
+*****************************************
+X_U2         N387778 N387764 PULSE  $G_DPWR $G_DGND AND2
+X_U1         N387700 N387764 $G_DPWR $G_DGND DELAY PARAMS: DELAY=30ns TOL=10 IO_LEVEL=0 MNTYMXDLY=0
+X_U4         N387694 N387700 $G_DPWR $G_DGND DELAY PARAMS: DELAY={Width} TOL=10 IO_LEVEL=0 MNTYMXDLY=0
+X_U6         IN N387694 $G_DPWR $G_DGND BUF
+X_U5         N387700 N387694 N387778 $G_DPWR $G_DGND XOR
+.ENDS
+*$
+.subckt Controller_S5 1 2 3 4  
+S_S5         3 4 1 2 _S5
+RS_S5         1 2 1G
+.MODEL         _S5 VSWITCH Roff=1e9 Ron=2 Voff=3 Von=2
+.ends Controller_S5
+*$
+.subckt Controller_S6 1 2 3 4  
+S_S6         3 4 1 2 _S6
+RS_S6         1 2 1G
+.MODEL         _S6 VSWITCH Roff=1e9 Ron=150 Voff=2 Von=3
+.ends Controller_S6
+*$
+.subckt Controller_S10 1 2 3 4  
+S_S10         3 4 1 2 _S10
+RS_S10         1 2 1G
+.MODEL         _S10 VSWITCH Roff=1e9 Ron=100 Voff=2 Von=3
+.ends Controller_S10
+*$
+.subckt Controller_S4 1 2 3 4  
+S_S4         3 4 1 2 _S4
+RS_S4         1 2 1G
+.MODEL         _S4 VSWITCH Roff=1e9 Ron=6 Voff=2 Von=3
+.ends Controller_S4
+*$
+.subckt Controller_S11 1 2 3 4  
+S_S11         3 4 1 2 _S11
+RS_S11         1 2 1G
+.MODEL         _S11 VSWITCH Roff=1e9 Ron=100 Voff=2 Von=3
+.ends Controller_S11
+*$
+.subckt Controller_S13 1 2 3 4  
+S_S13         3 4 1 2 _S13
+RS_S13         1 2 1G
+.MODEL         _S13 VSWITCH Roff=1e9 Ron=150 Voff=2 Von=3
+.ends Controller_S13
+*$
+.subckt Controller_S12 1 2 3 4  
+S_S12         3 4 1 2 _S12
+RS_S12         1 2 1G
+.MODEL         _S12 VSWITCH Roff=1e9 Ron=100 Voff=2 Von=3
+.ends Controller_S12
+*$
+.subckt Controller_S7 1 2 3 4  
+S_S7         3 4 1 2 _S7
+RS_S7         1 2 1G
+.MODEL         _S7 VSWITCH Roff=1e9 Ron=150 Voff=2 Von=3
+.ends Controller_S7
+*$

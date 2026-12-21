@@ -1,0 +1,199 @@
+{
+  "generated_utc": "2026-12-19",
+  "vintage": "onsemi.com fetched 2026-12-19",
+  "parts": {
+    "2N7002": {
+      "manufacturer": "onsemi",
+      "part_number": "2N7002",
+      "ref_designator": null,
+      "status": "downloaded",
+      "coverage": "exact part (subckt F2N7002; header 'Product Name: 2N7002')",
+      "format": "plaintext PSpice/SIMetrix-style .LIB (3-terminal MOSFET subckt + thermal subckt)",
+      "declarations": [
+        ".SUBCKT F2N7002 20 10 30",
+        ".SUBCKT F2N7002_Thermal TH TL"
+      ],
+      "pin_order": {
+        "20": "drain",
+        "10": "gate",
+        "30": "source",
+        "note": "pin mapping inferred from internal topology (Rd on 20, Rg on 10, Ls on 30, body diode 3->20); header has no explicit pin comment"
+      },
+      "files": {
+        "model": "generated/onsemi_model_acquirer/2N7002/2N7002.LIB"
+      },
+      "source_url": "https://www.onsemi.com/products?q=2N7002",
+      "download_url": "https://www.onsemi.com/pub/Collateral/2N7002.LIB",
+      "acquirer": "onsemi_model_acquirer service (direct call; tool not registered in this session)",
+      "ngspice_check": "FAILS parse as shipped: 'Syntax error: letter [{]' from brace {} expressions inside .MODEL DMOS (TEMP-dependent VTO/KP). Not run.",
+      "limitation": "vendor lib uses {expr} in .MODEL, unsupported by ngspice",
+      "next_step": "user decision: derived ngspice-adapted copy (separate file) or accept as PSpice/SIMetrix model only",
+      "sha256": {
+        "generated/onsemi_model_acquirer/2N7002/2N7002.LIB": "5f13b258ad003db135287fcc477a996b736237aff8e690bda443c950ad3a1820"
+      }
+    },
+    "BSS138": {
+      "manufacturer": "onsemi",
+      "part_number": "BSS138",
+      "ref_designator": null,
+      "status": "downloaded",
+      "coverage": "exact part (two vendor subckts: BSS138 and BSS138/FAI)",
+      "format": "plaintext PSpice/SIMetrix-style .LIB",
+      "declarations": [
+        ".SUBCKT BSS138 20 10 30 50",
+        ".SUBCKT BSS138/FAI 20 10 30"
+      ],
+      "pin_order": {
+        "20": "drain",
+        "10": "gate",
+        "30": "source",
+        "50": "VTEMP",
+        "source": "explicit comment line 4: '*20=DRAIN 10=GATE 30=SOURCE 50=VTEMP'"
+      },
+      "files": {
+        "model": "generated/onsemi_model_acquirer/BSS138/BSS138.LIB"
+      },
+      "source_url": "https://www.onsemi.com/products?q=BSS138",
+      "download_url": "https://www.onsemi.com/pub/Collateral/BSS138.LIB",
+      "acquirer": "onsemi_model_acquirer service (direct call; tool not registered in this session)",
+      "ngspice_check": "PASS parse+op: Vg=3V, Vd=5V, 10R load -> v(s)=1.13 V, no errors/warnings",
+      "limitation": "none; subckt BSS138 requires VTEMP node (4th pin); BSS138/FAI is 3-pin alternative",
+      "next_step": "simulation",
+      "sha256": {
+        "generated/onsemi_model_acquirer/BSS138/BSS138.LIB": "3430c14c9103823af088aeb7682aa4d618816213bab7dbfcf5f2680fa8eb23c7"
+      }
+    },
+    "NCP1117": {
+      "manufacturer": "onsemi",
+      "part_number": "NCP1117 (family library)",
+      "ref_designator": null,
+      "status": "downloaded",
+      "coverage": "family library covering exact regulator family variants: adj1, 15, 18, 20, 25, 285, 33, 50, 120",
+      "format": "plaintext PSpice .LIB (MODPEX-generated)",
+      "declarations": [
+        ".SUBCKT ncp1117_adj1-x 3 1 2",
+        ".SUBCKT ncp1117_15-x 3 1 2",
+        ".SUBCKT ncp1117_18-x 3 1 2",
+        ".SUBCKT ncp1117_20-x 3 1 2",
+        ".SUBCKT ncp1117_25-x 3 1 2",
+        ".SUBCKT ncp1117_285-x 3 1 2",
+        ".SUBCKT ncp1117_33-x 3 1 2",
+        ".SUBCKT ncp1117_50-x 3 1 2",
+        ".SUBCKT ncp1117_120-x 3 1 2"
+      ],
+      "pin_order": {
+        "3": "input (Line Voltage)",
+        "1": "output (VREF/VREG)",
+        "2": "ground",
+        "source": "explicit comment 'External Node Designations' in each subckt; node order on .SUBCKT line is 3 1 2"
+      },
+      "files": {
+        "model": "generated/generic_model_acquirer/NCP1117/pspice/model/NCP1117 Model Library.lib",
+        "symbol_lib": "generated/generic_model_acquirer/NCP1117/pspice/model/NCP1117 Model Library.slb",
+        "archive": "generated/generic_model_acquirer/NCP1117/pspice/ncp1117 pspice models.zip"
+      },
+      "source_url": "https://www.onsemi.com/design/interactive-block-diagrams/automotive/automotive-pump-and-fan/auxiliary-power",
+      "download_url": "https://www.onsemi.com/download/models/zip/ncp1117%20pspice%20models.zip",
+      "acquirer": "generic_model_acquirer-equivalent manual fetch from official onsemi URL (zip inspected, model member content-verified)",
+      "ngspice_check": "PASS parse+op: X order (in,out,gnd)=ncp1117_33-x, Vin=5V, 100R -> v(out)=3.3001 V",
+      "limitation": "subckt suffix '-x' is vendor naming; choose variant matching exact voltage; wrong pin order (3 1 2) gives garbage bias",
+      "next_step": "simulation",
+      "sha256": {
+        "generated/generic_model_acquirer/NCP1117/pspice/model/NCP1117 Model Library.lib": "6da072cc37c64a9931907b784c863a8595318b99c502a94c0daecb16ab94c701",
+        "generated/generic_model_acquirer/NCP1117/pspice/model/NCP1117 Model Library.slb": "7fbf409b8cc614e8b92bc0a250e607d7f21852521773cdb7caca1bbb1f73de3e",
+        "generated/generic_model_acquirer/NCP1117/pspice/ncp1117 pspice models.zip": "78a0be9bb2eec04e7d2cffc803764d518ba12bbbb6037fbb0b373de33e0394fe"
+      }
+    },
+    "NCP1252": {
+      "manufacturer": "onsemi",
+      "part_number": "NCP1252 (A/B variants)",
+      "ref_designator": null,
+      "status": "downloaded",
+      "coverage": "exact family: subckts NCP1252A, NCP1252B, NCP1252_AC (small-signal/AC)",
+      "format": "plaintext PSpice behavioral library (PSpice-only constructs)",
+      "declarations": [
+        ".subckt NCP1252A FB BO CS RT GND SS Vcc_int DRV",
+        ".subckt NCP1252B FB BO CS RT GND SS Vcc_int DRV",
+        ".SUBCKT NCP1252_AC IN FB DC OUT GND PARAMS: FS = 125k ..."
+      ],
+      "pin_order": {
+        "NCP1252A/B": "FB BO CS RT GND SS Vcc_int DRV",
+        "source": "vendor .subckt lines"
+      },
+      "files": {
+        "model": "generated/generic_model_acquirer/NCP1252/pspice/model/Spice model/ncp1252.lib",
+        "archive": "generated/generic_model_acquirer/NCP1252/pspice/ncp1252 spice model.zip"
+      },
+      "source_url": "https://www.onsemi.com/design/interactive-block-diagrams/consumer/lcd-tv-power-supply/dc-dc-smps",
+      "download_url": "https://www.onsemi.com/download/models/zip/ncp1252%20spice%20model.zip",
+      "acquirer": "generic_model_acquirer-equivalent manual fetch from official onsemi URL",
+      "ngspice_check": "FAILS: VSWITCH S-elements rejected (model type mismatch), missing PSpice built-in models D1N4937 and BZX84C30/ZTX, and 'too few nodes' on X_Oscillator_U22 (PSpice digital primitives $G_DPWR/$G_DGND, INV/AND2/74AC14/DLATRSH/BUF)",
+      "limitation": "PSpice-only behavioral model; not simulatable in ngspice as shipped",
+      "next_step": "needs PSpice/SIMetrix, or ngspice conversion/build (digital primitives + VSWITCH->SW + diode models) - significant work; else datasheet-based validation",
+      "sha256": {
+        "generated/generic_model_acquirer/NCP1252/pspice/model/Spice model/ncp1252.lib": "f26b36b9088672a892714f942a6b88617703c46e2778cb0132b0b0b4b8bf362c",
+        "generated/generic_model_acquirer/NCP1252/pspice/ncp1252 spice model.zip": "4a8068fae80ce1238bf3787d68385b58794ccb98c2595d9f2239b71dfa3ec491"
+      }
+    },
+    "NCV8164": {
+      "manufacturer": "onsemi",
+      "part_number": "NCV8164",
+      "ref_designator": null,
+      "status": "downloaded (encrypted; not usable)",
+      "coverage": "exact part subckt name NCV8164AMTW120TAG (IN EN GND OUT SNS PG) inside encrypted file",
+      "format": "Cadence/PSpice-encrypted library (**$ENCRYPTED_LIB, $CDNENCSTART_ADV2)",
+      "declarations": [
+        ".SUBCKT NCV8164AMTW120TAG IN EN GND OUT SNS PG (encrypted body)"
+      ],
+      "pin_order": {
+        "pins": "IN EN GND OUT SNS PG",
+        "source": "encrypted wrapper .SUBCKT line"
+      },
+      "files": {
+        "model": "generated/generic_model_acquirer/NCV8164/pspice/model/NCV8164_encrypted.LIB",
+        "archive": "generated/generic_model_acquirer/NCV8164/pspice/ncv8164 spice model.zip"
+      },
+      "source_url": "https://www.onsemi.com/design/interactive-block-diagrams/automotive/power-distribution-unit-48v/ldo",
+      "download_url": "https://www.onsemi.com/download/models/zip/ncv8164%20spice%20model.zip",
+      "acquirer": "generic_model_acquirer-equivalent manual fetch from official onsemi URL",
+      "ngspice_check": "FAILS: encrypted ciphertext lines parsed as device cards (cannot read model)",
+      "limitation": "vendor only publishes PSpice-encrypted model; cannot be read/simulated by ngspice",
+      "next_step": "datasheet-based fallback (component-validation) or PSpice license for simulation",
+      "sha256": {
+        "generated/generic_model_acquirer/NCV8164/pspice/model/NCV8164_encrypted.LIB": "aa6c1c4410d3f044d08b13ffdfec9da3e7bd467cb525e000b2230cba5c77ec62",
+        "generated/generic_model_acquirer/NCV8164/pspice/ncv8164 spice model.zip": "5a48f324661d42f4e436d6dd4b262da6b7b0f2ea61898db53fa19677c88ff66d"
+      }
+    },
+    "NCV12711": {
+      "manufacturer": "onsemi",
+      "part_number": "NCV12711 / NCP12711",
+      "ref_designator": null,
+      "status": "downloaded (PSpice plaintext; LTspice variant encrypted)",
+      "coverage": "exact part: .SUBCKT NCV12711 (UVLO FB SS RT COMP CS GND DRV Vcc Vin)",
+      "format": "plaintext PSpice behavioral .lib (uses PSpice digital primitives); LTspice .sub is LTspice-encrypted",
+      "declarations": [
+        ".SUBCKT NCV12711 UVLO FB SS RT COMP CS GND DRV Vcc Vin"
+      ],
+      "pin_order": {
+        "pins": "UVLO FB SS RT COMP CS GND DRV Vcc Vin",
+        "source": "vendor .subckt line; LTspice header lists same order"
+      },
+      "files": {
+        "model": "generated/generic_model_acquirer/NCV12711/pspice/model/NCV12711 Pspice Model/Simulation files/model/ncv12711.lib",
+        "archive": "generated/generic_model_acquirer/NCV12711/pspice/ncv12711 pspice model.zip",
+        "ltspice_archive": "generated/generic_model_acquirer/NCV12711/ltspice/ncv12711_ltspice_model.zip"
+      },
+      "source_url": "https://www.onsemi.com/design/interactive-block-diagrams/automotive/obc-with-dc-dc-converter/dc-dc-converter",
+      "download_url": "https://www.onsemi.com/download/models/zip/ncv12711%20pspice%20model.zip (also ncv12711_ltspice_model.zip)",
+      "acquirer": "generic_model_acquirer-equivalent manual fetch from official onsemi URL",
+      "ngspice_check": "FAILS parse: 'Mismatch of .subckt ... .ends statements' - vendor lib has 15 .SUBCKT vs 16 .ENDS (stray .ENDS after .model DIODE_PERFECT at line 183); also uses $G_DPWR/$G_DGND/$D_LO digital primitives",
+      "limitation": "PSpice-only, plus vendor file inconsistency; LTspice package encrypted",
+      "next_step": "needs PSpice/SIMetrix, or ngspice conversion/build; else datasheet-based validation",
+      "sha256": {
+        "generated/generic_model_acquirer/NCV12711/pspice/model/NCV12711 Pspice Model/Simulation files/model/ncv12711.lib": "fd8b2d81d07660b03aaf5cd4f93c17ac460346141d99718ef76e6f80fceb460a",
+        "generated/generic_model_acquirer/NCV12711/pspice/ncv12711 pspice model.zip": "3f4b2f25405acf9ee7d5bc7ac2e22c1b9387a0085b25fd5a66e644b6a6499d56",
+        "generated/generic_model_acquirer/NCV12711/ltspice/ncv12711_ltspice_model.zip": "e2d0818d8928bbd7559b668cf50f3e4dac4a8728ba2d6fe77582ecf134c436ff"
+      }
+    }
+  }
+}

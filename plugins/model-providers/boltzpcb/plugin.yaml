@@ -1,0 +1,5 @@
+name: boltzpcb-provider
+kind: model-provider
+version: 1.0.0
+description: BOLTZPCB hosted model provider
+author: Boltzmann
