@@ -72,6 +72,11 @@ if (Test-Path $uv) {
     Write-Host ("uv installed: " + (& $uv --version)) -ForegroundColor Green
 }
 
+# tools/setup_tool_environments.py looks uv up via AGENT_EDA_UV, then PATH, then
+# ~/.local/bin. The staged uv lives only in the pm store, none of those cover it
+# on a fresh machine - export it for this session so tool-environment setup works.
+$env:AGENT_EDA_UV = $uv
+
 # ---------------------------------------------------------------------------
 # PM installs the tools, then the venv. On ARM64 PM prepares the compiler and
 # OpenSSL environment for that sync itself (pm/native_build.py), after its own
