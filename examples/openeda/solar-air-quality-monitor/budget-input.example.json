@@ -1,0 +1,36 @@
+{
+  "panel": {
+    "rated_power_w": 5.0,
+    "peak_sun_hours_per_day": null,
+    "derating_factor": null,
+    "charger_efficiency": null
+  },
+  "battery": {
+    "capacity_mah": 5000,
+    "nominal_voltage_v": 3.7,
+    "usable_fraction": null
+  },
+  "loads": [
+    {
+      "name": "PM2.5 sensor",
+      "rail_voltage_v": 5.0,
+      "active_current_ma": null,
+      "duty_cycle": null,
+      "converter_efficiency": null
+    },
+    {
+      "name": "CO2, temperature, and humidity sensor",
+      "rail_voltage_v": 3.3,
+      "active_current_ma": null,
+      "duty_cycle": null,
+      "converter_efficiency": null
+    },
+    {
+      "name": "Controller and power monitoring",
+      "rail_voltage_v": 3.3,
+      "active_current_ma": null,
+      "duty_cycle": null,
+      "converter_efficiency": null
+    }
+  ]
+}

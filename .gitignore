@@ -54,6 +54,14 @@ examples/
 # Skills ship worked examples as support files; the bare pattern above is for dataset dumps.
 !optional-skills/**/examples/
 !skills/**/examples/
+# Keep the curated circuit example, but ignore other root example data.
+!/examples/
+/examples/*
+!/examples/README.md
+!/examples/openeda/
+/examples/openeda/*
+!/examples/openeda/solar-air-quality-monitor/
+!/examples/openeda/solar-air-quality-monitor/**
 tests/quick_test_dataset.jsonl
 tests/sample_dataset.jsonl
 run_datagen_kimik2-thinking.sh
