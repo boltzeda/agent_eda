@@ -31,6 +31,22 @@ firmware handoff, and PCB layout.
 winget install -e --id Git.Git
 winget install -e --id KiCad.KiCad
 ```
+after installing the git and kicad check whether prerequisties are installed by running
+```powershell
+ git --version
+ kicad-cli --version
+ ```
+ if **kicad-cli --version** prints error then run the following command after installing the kicad this should print the kicad version which you installed
+```powershell
+$kicad = (Get-ChildItem -Path "C:\Program Files\KiCad", "$env:LOCALAPPDATA\Programs\KiCad" -Filter "kicad-cli.exe" -Recurse -ErrorAction SilentlyContinue | Select-Object -First 1).DirectoryName
+if ($kicad) {
+    [Environment]::SetEnvironmentVariable("Path", "$([Environment]::GetEnvironmentVariable('Path', 'User'));$kicad", "User")
+    $env:Path += ";$kicad"
+    kicad-cli --version
+} else {
+    Write-Output "KiCad folder not found in standard locations."
+}
+```
 
 **macOS** (Homebrew)
 
