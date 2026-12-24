@@ -1,11 +1,11 @@
 /**
- * Helpers for detecting KiCad (`.kicad_pcb`, `.kicad_sch`) and image
- * (`.svg`, `.png`, `.jpg`, `.jpeg`, `.webp`, `.gif`, `.bmp`) file paths in
- * text/markdown and building viewer targets.
+ * Helpers for detecting KiCad (`.kicad_pcb`, `.kicad_sch`), Mermaid (`.mmd`,
+ * `.mermaid`), and image (`.svg`, `.png`, `.jpg`, `.jpeg`, `.webp`, `.gif`,
+ * `.bmp`) file paths in text/markdown and building viewer targets.
  */
 
 export type KicadFileKind = "pcb" | "sch";
-export type ViewableFileKind = KicadFileKind | "image";
+export type ViewableFileKind = KicadFileKind | "image" | "mmd";
 
 export interface KicadPcbMatch {
   path: string;
@@ -57,8 +57,10 @@ function createPathRegex(extPattern: string): RegExp {
   );
 }
 
+const MMD_EXTENSIONS = [".mmd", ".mermaid"] as const;
+
 const KICAD_FILE_PATH_RE = createPathRegex("kicad_(?:pcb|sch)");
-const VIEWABLE_FILE_PATH_RE = createPathRegex("(?:kicad_(?:pcb|sch)|svg|png|jpe?g|webp|gif|bmp)");
+const VIEWABLE_FILE_PATH_RE = createPathRegex("(?:kicad_(?:pcb|sch)|svg|png|jpe?g|webp|gif|bmp|mmd|mermaid)");
 
 export function decodeFileUriToPath(rawPath: string): string {
   const trimmed = rawPath.trim();
@@ -103,6 +105,14 @@ export function getImageMimeType(filePath: string): string | null {
   return ext ? IMAGE_MIME_BY_EXT[ext] : null;
 }
 
+export function getMmdExtension(filePath: string): string | null {
+  const lower = decodeFileUriToPath(filePath).trim().toLowerCase();
+  for (const ext of MMD_EXTENSIONS) {
+    if (lower.endsWith(ext)) return ext;
+  }
+  return null;
+}
+
 export function getKicadFileKind(filePath: string): KicadFileKind | null {
   const lower = decodeFileUriToPath(filePath).trim().toLowerCase();
   if (lower.endsWith(".kicad_pcb")) return "pcb";
@@ -113,13 +123,17 @@ export function getKicadFileKind(filePath: string): KicadFileKind | null {
 export function getViewableFileKind(filePath: string): ViewableFileKind | null {
   const kicadKind = getKicadFileKind(filePath);
   if (kicadKind) return kicadKind;
+  if (getMmdExtension(filePath)) return "mmd";
   return getImageExtension(filePath) ? "image" : null;
 }
 
-export function getViewableViewerName(filePath: string): "Board Viewer" | "Schematic Viewer" | "Image Viewer" {
+export function getViewableViewerName(
+  filePath: string,
+): "Board Viewer" | "Schematic Viewer" | "Image Viewer" | "MMD Viewer" {
   const kind = getViewableFileKind(filePath);
   if (kind === "sch") return "Schematic Viewer";
   if (kind === "image") return "Image Viewer";
+  if (kind === "mmd") return "MMD Viewer";
   return "Board Viewer";
 }
 
@@ -127,6 +141,10 @@ function getKnownExtensionLength(fileName: string): { kind: ViewableFileKind; ex
   const kicadKind = getKicadFileKind(fileName);
   if (kicadKind) {
     return { kind: kicadKind, extLen: kicadKind === "pcb" ? ".kicad_pcb".length : ".kicad_sch".length };
+  }
+  const mmdExt = getMmdExtension(fileName);
+  if (mmdExt) {
+    return { kind: "mmd", extLen: mmdExt.length };
   }
   const imageExt = getImageExtension(fileName);
   if (imageExt) {
@@ -153,6 +171,12 @@ export function isImageFilePath(filePath: string): boolean {
   const normalized = decodeFileUriToPath(filePath).trim();
   if (!normalized || /[\r\n*?<>|]/.test(normalized)) return false;
   return hasValidViewableStem(normalized, "image");
+}
+
+export function isMmdFilePath(filePath: string): boolean {
+  const normalized = decodeFileUriToPath(filePath).trim();
+  if (!normalized || /[\r\n*?<>|]/.test(normalized)) return false;
+  return hasValidViewableStem(normalized, "mmd");
 }
 
 export function isViewableFilePath(filePath: string): boolean {
@@ -745,6 +769,23 @@ export function buildImageViewerTarget(
   return buildRouteTarget("/image-viewer", filePath, options);
 }
 
+export function buildMmdViewerUrl(
+  filePath: string,
+  options?: BoardViewerTargetOptions,
+): string {
+  return buildRouteTarget("/mmd-viewer", filePath, options).url;
+}
+
+export function buildMmdViewerTarget(
+  filePath: string,
+  options?: BoardViewerTargetOptions,
+): {
+  url: string;
+  state: BoardViewerRouteState;
+} {
+  return buildRouteTarget("/mmd-viewer", filePath, options);
+}
+
 export function buildViewableViewerTarget(
   filePath: string,
   options?: BoardViewerTargetOptions,
@@ -759,7 +800,9 @@ export function buildViewableViewerTarget(
       ? "/schematic-viewer"
       : kind === "image"
         ? "/image-viewer"
-        : "/board-viewer";
+        : kind === "mmd"
+          ? "/mmd-viewer"
+          : "/board-viewer";
   return {
     kind,
     ...buildRouteTarget(routePath, filePath, options),

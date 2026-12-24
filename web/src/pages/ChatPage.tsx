@@ -135,7 +135,7 @@ interface InlinePathOverlay {
 // Matches Windows paths (C:\...), Unix/home/relative paths (/..., ~/..., ./...),
 // multi-segment paths (dir/file.ext), or bare viewable filenames.
 const FILE_PATH_RE =
-  /(?:[A-Za-z]:[\\/][^\s"'`<>|*?()[\]{}\u2500-\u257F]+|(?:~[\\/]|\.{1,2}[\\/]|\/)[^\s"'`<>|*?()[\]{}\u2500-\u257F]+|(?:\.{3,}|\u2026)(?:[\\/][^\s"'`<>|*?()[\]{}\u2500-\u257F]+)+|[A-Za-z0-9_.-]+(?:[\\/][^\s"'`<>|*?()[\]{}\u2500-\u257F]+)+|[A-Za-z0-9_.-]+\.(?:kicad_(?:pcb|sch)|svg|png|jpe?g|webp|gif|bmp))/g;
+  /(?:[A-Za-z]:[\\/][^\s"'`<>|*?()[\]{}\u2500-\u257F]+|(?:~[\\/]|\.{1,2}[\\/]|\/)[^\s"'`<>|*?()[\]{}\u2500-\u257F]+|(?:\.{3,}|\u2026)(?:[\\/][^\s"'`<>|*?()[\]{}\u2500-\u257F]+)+|[A-Za-z0-9_.-]+(?:[\\/][^\s"'`<>|*?()[\]{}\u2500-\u257F]+)+|[A-Za-z0-9_.-]+\.(?:kicad_(?:pcb|sch)|svg|png|jpe?g|webp|gif|bmp|mmd|mermaid))/g;
 
 const FILE_EXT_RE = /\.[A-Za-z0-9_]*[A-Za-z][A-Za-z0-9_]{0,15}$/;
 const URL_BEFORE_RE = /(?:https?|wss?|ftp):\/\/[^\s"'`<>]*$/i;

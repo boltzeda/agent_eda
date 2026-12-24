@@ -28,6 +28,7 @@ const BUILTIN_LITERAL: Record<string, string> = {
   "/board-viewer": "Board Viewer",
   "/schematic-viewer": "Schematic Viewer",
   "/image-viewer": "Image Viewer",
+  "/mmd-viewer": "MMD Viewer",
   "/profiles/new": "New Profile",
 };
 

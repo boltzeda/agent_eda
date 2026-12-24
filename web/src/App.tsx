@@ -90,6 +90,7 @@ const ModelsPage = lazy(() => import("@/pages/ModelsPage"));
 const BoardViewerPage = lazy(() => import("@/pages/BoardViewer"));
 const SchematicViewerPage = lazy(() => import("@/pages/SchematicViewer"));
 const ImageViewerPage = lazy(() => import("@/pages/ImageViewer"));
+const MmdViewerPage = lazy(() => import("@/pages/MmdViewer"));
 const CronPage = lazy(() => import("@/pages/CronPage"));
 const ProfilesPage = lazy(() => import("@/pages/ProfilesPage"));
 const ProfileBuilderPage = lazy(() => import("@/pages/ProfileBuilderPage"));
@@ -165,6 +166,7 @@ const BUILTIN_ROUTES_CORE: Record<string, ComponentType> = {
   "/board-viewer": BoardViewerPage,
   "/schematic-viewer": SchematicViewerPage,
   "/image-viewer": ImageViewerPage,
+  "/mmd-viewer": MmdViewerPage,
   "/logs": LogsPage,
   "/cron": CronPage,
   "/skills": SkillsPage,

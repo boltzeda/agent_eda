@@ -5,6 +5,8 @@ import {
   buildImageViewerTarget,
   buildImageViewerUrl,
   buildKicadViewerTarget,
+  buildMmdViewerTarget,
+  buildMmdViewerUrl,
   buildSchematicViewerTarget,
   buildSchematicViewerUrl,
   buildViewableViewerTarget,
@@ -21,6 +23,7 @@ import {
   isImageFilePath,
   isKicadPcbPath,
   isKicadSchPath,
+  isMmdFilePath,
   resolveViewablePathCandidatesFromMessages,
   resolveViewablePathFromMessages,
   resolveWorkspaceRelativePath,
@@ -220,5 +223,40 @@ describe("kicad-pcb helpers", () => {
         { content: "Only prose" },
       ]).primaryPath,
     ).toBe("../pcb/board.kicad_pcb");
+  });
+
+  it("extracts and builds targets for .mmd and .mermaid diagram files", () => {
+    const text = [
+      String.raw`Block diagram: C:\ws\docs\architecture.mmd`,
+      "Flow: diagrams/power_tree.mermaid and sibling.mmd",
+      "Ignore *.mmd, .mmd, https://example.com/a.mmd, and diagram.mmd.bak",
+    ].join("\n");
+
+    const matches = extractViewableFileMatches(text);
+    expect(matches.map((m) => ({ path: m.path, kind: m.kind }))).toEqual([
+      { path: String.raw`C:\ws\docs\architecture.mmd`, kind: "mmd" },
+      { path: "diagrams/power_tree.mermaid", kind: "mmd" },
+      { path: "sibling.mmd", kind: "mmd" },
+    ]);
+
+    expect(extractStandaloneViewableFilePath(String.raw`"C:\My Diagrams\arch v2.mmd"`)).toBe(
+      String.raw`C:\My Diagrams\arch v2.mmd`,
+    );
+    expect(isMmdFilePath("diagram.mmd")).toBe(true);
+    expect(isMmdFilePath("flow.mermaid")).toBe(true);
+    expect(isMmdFilePath("*.mmd")).toBe(false);
+    expect(getViewableFileKind("diagram.mmd")).toBe("mmd");
+
+    expect(buildMmdViewerUrl("/tmp/diagram.mmd", { profile: "eda", sessionId: "s3" })).toBe(
+      "/mmd-viewer?path=%2Ftmp%2Fdiagram.mmd&profile=eda&session_id=s3",
+    );
+    expect(buildMmdViewerTarget("/tmp/diagram.mmd")).toEqual({
+      url: "/mmd-viewer?path=%2Ftmp%2Fdiagram.mmd",
+      state: {
+        filePath: "/tmp/diagram.mmd",
+        fileName: "diagram.mmd",
+      },
+    });
+    expect(buildViewableViewerTarget("/tmp/diagram.mmd").kind).toBe("mmd");
   });
 });

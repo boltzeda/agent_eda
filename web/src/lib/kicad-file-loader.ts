@@ -193,7 +193,10 @@ async function searchRelativeFileInDirs(
   const cleanRel = relativePath.replace(/^[.\\/]+/, "");
   const targetSuffix = cleanRel.replace(/\\/g, "/").toLowerCase();
   const targetFileName = getKicadFileName(cleanRel).toLowerCase();
-  const stem = targetFileName.replace(/\.(?:kicad_(?:pcb|sch)|svg|png|jpe?g|webp|gif|bmp)$/i, "");
+  const stem = targetFileName.replace(
+    /\.(?:kicad_(?:pcb|sch)|svg|png|jpe?g|webp|gif|bmp|mmd|mermaid)$/i,
+    "",
+  );
   const stemTokens = stem.split(/[-_.\s]+/).filter((tok) => tok.length >= 2);
 
   const visited = new Set<string>();

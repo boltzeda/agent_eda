@@ -63,6 +63,7 @@ async function renderAt(path: string) {
           <Route path="/sessions" element={<div>Sessions page</div>} />
           <Route path="/chat" element={<div>Chat page</div>} />
           <Route path="/schematic-viewer" element={<div>Schematic page</div>} />
+          <Route path="/mmd-viewer" element={<div>MMD page</div>} />
           <Route path="/channels" element={<ChannelsPage />} />
           <Route path="/other" element={<OtherPage />} />
           <Route path="/empty" element={<div>Empty page</div>} />
@@ -155,6 +156,15 @@ describe("page header ownership", () => {
     expect(backBtn.disabled).toBe(false);
 
     await act(async () => backBtn.click());
+    expect(header().textContent).toContain("/chat");
+  });
+
+  it("routes direct /mmd-viewer deep links back to /chat when there is no prior history", async () => {
+    await renderAt("/mmd-viewer");
+    const mmdBackBtn = container.querySelector<HTMLButtonElement>('[data-testid="page-header-back"]')!;
+    expect(mmdBackBtn.disabled).toBe(false);
+
+    await act(async () => mmdBackBtn.click());
     expect(header().textContent).toContain("/chat");
   });
 });

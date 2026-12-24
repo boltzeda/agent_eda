@@ -33,6 +33,7 @@ async function renderMarkdown(content: string) {
           <Route path="/board-viewer" element={<LocationProbe />} />
           <Route path="/schematic-viewer" element={<LocationProbe />} />
           <Route path="/image-viewer" element={<LocationProbe />} />
+          <Route path="/mmd-viewer" element={<LocationProbe />} />
         </Routes>
       </MemoryRouter>,
     );
@@ -189,5 +190,26 @@ describe("Markdown .kicad_pcb Board Viewer icon button", () => {
       container.querySelector('[data-testid="fallbacks"]')?.textContent || "[]",
     ) as string[];
     expect(fallbacks.length).toBeGreaterThan(0);
+  });
+
+  it("renders icon buttons beside .mmd and .mermaid paths and navigates to /mmd-viewer", async () => {
+    await renderMarkdown("Architecture: `C:\\ws\\docs\\architecture.mmd` and flow.mermaid.");
+
+    const mmdBtn = container.querySelector<HTMLButtonElement>(
+      'button[aria-label="Open architecture.mmd in MMD Viewer"]',
+    );
+    expect(mmdBtn).toBeTruthy();
+    expect(
+      container.querySelector('button[aria-label="Open flow.mermaid in MMD Viewer"]'),
+    ).toBeTruthy();
+
+    await act(async () => {
+      mmdBtn?.click();
+      await Promise.resolve();
+    });
+
+    expect(container.querySelector('[data-testid="location"]')?.textContent).toBe(
+      "/mmd-viewer?path=C%3A%5Cws%5Cdocs%5Carchitecture.mmd",
+    );
   });
 });

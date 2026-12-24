@@ -8,7 +8,12 @@ import { useI18n } from "@/i18n";
 
 function getFallbackBackPath(pathname: string): string | null {
   const clean = pathname.replace(/\/$/, "") || "/";
-  if (clean === "/board-viewer" || clean === "/schematic-viewer" || clean === "/image-viewer") {
+  if (
+    clean === "/board-viewer" ||
+    clean === "/schematic-viewer" ||
+    clean === "/image-viewer" ||
+    clean === "/mmd-viewer"
+  ) {
     return "/chat";
   }
   if (clean === "/profiles/new") {

@@ -46,6 +46,7 @@ describe("resolvePageTitle", () => {
     expect(resolvePageTitle("/board-viewer", t, [])).toBe("Board Viewer");
     expect(resolvePageTitle("/schematic-viewer", t, [])).toBe("Schematic Viewer");
     expect(resolvePageTitle("/image-viewer", t, [])).toBe("Image Viewer");
+    expect(resolvePageTitle("/mmd-viewer", t, [])).toBe("MMD Viewer");
     expect(resolvePageTitle("/profiles/new", t, [])).toBe("New Profile");
   });
 });
