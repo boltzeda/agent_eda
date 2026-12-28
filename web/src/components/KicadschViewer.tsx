@@ -3,6 +3,7 @@ import { Download, Loader2, Upload } from "lucide-react";
 import { useLocation, useSearchParams } from "react-router";
 import { loadKicadTextFile, type KicadViewerLocationState } from "@/lib/kicad-file-loader";
 import { getKicadFileName } from "@/lib/kicad-pcb";
+import { useTheme } from "@/themes";
 
 // ─── Robust iterative S-expression parser ─────────────────────────────────────
 
@@ -409,11 +410,19 @@ export interface KiCadSchViewerEmbedProps {
 export function KiCadSchViewerEmbed({
   content,
   fileName = "",
-  initialTheme = "light",
+  initialTheme,
   onOpenFileClick,
   onDownload,
 }: KiCadSchViewerEmbedProps): JSX.Element {
-  const [theme, setTheme] = useState<ThemeKey>(initialTheme);
+  const { isDark } = useTheme();
+  const defaultThemeKey: ThemeKey = initialTheme ?? (isDark ? "dark" : "light");
+  const [themeOverride, setThemeOverride] = useState<ThemeKey | null>(null);
+  const [prevGlobalDark, setPrevGlobalDark] = useState(isDark);
+  if (prevGlobalDark !== isDark) {
+    setPrevGlobalDark(isDark);
+    setThemeOverride(null);
+  }
+  const theme: ThemeKey = themeOverride ?? defaultThemeKey;
   const [showGrid, setShowGrid] = useState(true);
   const [zoom, setZoom] = useState(1);
   const [pan, setPan] = useState({ x: 0, y: 0 });
@@ -780,7 +789,7 @@ export function KiCadSchViewerEmbed({
               <Download className="h-3 w-3" /> Download
             </button>
           )}
-          <button type="button" onClick={() => setTheme((t) => t === "dark" ? "light" : "dark")} style={mkBtn()}>{theme === "dark" ? "☀" : "☾"}</button>
+          <button type="button" onClick={() => setThemeOverride(theme === "dark" ? "light" : "dark")} style={mkBtn()}>{theme === "dark" ? "☀" : "☾"}</button>
         </div>
       </div>
 
@@ -809,6 +818,7 @@ export function KiCadSchViewerEmbed({
 // ─── Standalone page wrapper ──────────────────────────────────────────────────
 
 export default function KiCadSchViewer(): JSX.Element {
+  const { isDark } = useTheme();
   const [token] = useState(() => localStorage.getItem("token"));
   const [content, setContent] = useState("");
   const [fileName, setFileName] = useState("");
@@ -911,15 +921,15 @@ export default function KiCadSchViewer(): JSX.Element {
     />
   );
 
-  const c = THEMES.light;
+  const c = isDark ? THEMES.dark : THEMES.light;
 
   if (loading) {
     return (
-      <div className="flex h-[calc(100dvh-5.5rem)] min-h-[36rem] items-center justify-center rounded-xl border border-slate-200 bg-slate-50 text-slate-800">
+      <div className="flex h-[calc(100dvh-5.5rem)] min-h-[36rem] items-center justify-center rounded-xl border border-border bg-card text-foreground">
         {fileInput}
         <div className="text-center">
-          <Loader2 className="mx-auto mb-4 h-12 w-12 animate-spin text-teal-600" />
-          <p className="text-lg font-bold text-slate-900">Loading KiCad Schematic...</p>
+          <Loader2 className="mx-auto mb-4 h-12 w-12 animate-spin text-teal-500" />
+          <p className="text-lg font-bold text-foreground">Loading KiCad Schematic...</p>
         </div>
       </div>
     );
@@ -927,7 +937,7 @@ export default function KiCadSchViewer(): JSX.Element {
 
   if (content) {
     return (
-      <div className="h-[calc(100dvh-5.5rem)] min-h-[36rem] w-full overflow-hidden rounded-xl border border-slate-200 bg-slate-50">
+      <div className="h-[calc(100dvh-5.5rem)] min-h-[36rem] w-full overflow-hidden rounded-xl border border-border bg-card">
         {fileInput}
         <KiCadSchViewerEmbed
           content={content}
@@ -941,7 +951,7 @@ export default function KiCadSchViewer(): JSX.Element {
 
   return (
     <div
-      className="flex h-[calc(100dvh-5.5rem)] min-h-[36rem] w-full flex-col items-center justify-center rounded-xl border border-slate-200 p-6 font-mono"
+      className="flex h-[calc(100dvh-5.5rem)] min-h-[36rem] w-full flex-col items-center justify-center rounded-xl border border-border p-6 font-mono"
       style={{ background: c.bg, color: c.text }}
       onDrop={(e) => { e.preventDefault(); setDragging(false); loadFile(e.dataTransfer.files[0]); }}
       onDragOver={(e) => { e.preventDefault(); setDragging(true); }}

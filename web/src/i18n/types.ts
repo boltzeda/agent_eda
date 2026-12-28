@@ -647,6 +647,11 @@ export interface Translations {
   theme: {
     title: string;
     switchTheme: string;
+    /** Day / Night color-mode labels (optional — locales fall back to English). */
+    dayView?: string;
+    nightView?: string;
+    switchToDay?: string;
+    switchToNight?: string;
     /** Font-override section (optional — locales fall back to English). */
     fontTitle?: string;
     fontDefault?: string;

@@ -1,5 +1,5 @@
-import { parseColor, THEME_PRESET_PALETTES, type ThemePresetPalette } from "@hermes/shared";
-import type { DashboardTheme, ThemePalette, ThemeTypography, ThemeLayout } from "./types";
+import { parseColor, relativeLuminance, THEME_PRESET_PALETTES, type ThemePresetPalette } from "@hermes/shared";
+import type { DashboardTheme, ThemeColorMode, ThemePalette, ThemeTypography, ThemeLayout } from "./types";
 
 /**
  * Built-in dashboard themes.
@@ -320,3 +320,330 @@ export const BUILTIN_THEMES: Record<string, DashboardTheme> = {
   cyberpunk: cyberpunkTheme,
   rose: roseTheme,
 };
+
+export function isHexLight(hex: string): boolean {
+  return (relativeLuminance(hex) ?? 0) > 0.35;
+}
+
+export function inferThemeColorMode(theme: DashboardTheme): ThemeColorMode {
+  return isHexLight(theme.palette.background.hex) ? "light" : "dark";
+}
+
+interface DayNightVariantSpec {
+  background: string;
+  midground: string;
+  card: string;
+  popover: string;
+  sidebar: string;
+  primary: string;
+  primaryForeground: string;
+  secondary: string;
+  muted: string;
+  mutedForeground: string;
+  accent: string;
+  border: string;
+  input: string;
+  ring: string;
+  warmGlow: string;
+  terminalBackground: string;
+  terminalForeground: string;
+  inputTokenAccent?: string;
+  outputTokenAccent?: string;
+  hoverBg?: string;
+}
+
+function buildVariantTheme(
+  base: DashboardTheme,
+  spec: DayNightVariantSpec,
+  targetMode: ThemeColorMode,
+): DashboardTheme {
+  const isLight = targetMode === "light";
+  const shadow = isLight
+    ? "0 2px 8px rgba(15, 23, 42, 0.06), 0 1px 2px rgba(15, 23, 42, 0.04)"
+    : "0 2px 8px rgba(0, 0, 0, 0.32), 0 1px 2px rgba(0, 0, 0, 0.22)";
+  const preserveButtonStyles =
+    base.name === "default" || base.name === "default-large"
+      ? `
+    button.bg-midground:not(:disabled) {
+      background-image: none;
+      background-color: ${spec.primary};
+      color: ${spec.primaryForeground};
+      box-shadow: 0 1px 3px rgba(0, 0, 0, ${isLight ? "0.14" : "0.3"});
+    }
+    button.bg-midground:not(:disabled):hover {
+      background-color: ${spec.hoverBg ?? spec.primary};
+      box-shadow: 0 2px 6px rgba(0, 0, 0, ${isLight ? "0.18" : "0.36"});
+    }
+    button {
+      font-family: var(--theme-font-sans);
+      letter-spacing: 0.01em;
+      text-transform: none;
+    }
+    button .arc-border {
+      display: none;
+    }
+    .font-expanded,
+    .font-mondwest,
+    .font-compressed {
+      font-family: var(--theme-font-sans);
+    }
+    .text-display {
+      text-transform: none;
+      letter-spacing: 0.01em;
+    }
+  `
+      : undefined;
+
+  return {
+    ...base,
+    palette: {
+      ...base.palette,
+      background: { hex: spec.background, alpha: 1 },
+      midground: { hex: spec.midground, alpha: 1 },
+      foreground: { hex: isLight ? "#0f172a" : "#ffffff", alpha: 0 },
+      warmGlow: spec.warmGlow,
+      noiseOpacity: isLight ? 0 : base.palette.noiseOpacity,
+    },
+    componentStyles: {
+      card: {
+        background: spec.card,
+        boxShadow: shadow,
+      },
+      header: { background: spec.background },
+      sidebar: { background: spec.sidebar },
+    },
+    colorOverrides: {
+      ...base.colorOverrides,
+      card: spec.card,
+      cardForeground: spec.midground,
+      popover: spec.popover,
+      popoverForeground: spec.midground,
+      primary: spec.primary,
+      primaryForeground: spec.primaryForeground,
+      secondary: spec.secondary,
+      secondaryForeground: spec.midground,
+      muted: spec.muted,
+      mutedForeground: spec.mutedForeground,
+      accent: spec.accent,
+      accentForeground: spec.midground,
+      border: spec.border,
+      input: spec.input,
+      ring: spec.ring,
+    },
+    customCSS: preserveButtonStyles ?? base.customCSS,
+    seriesColors:
+      spec.inputTokenAccent || spec.outputTokenAccent
+        ? {
+            inputTokenAccent: spec.inputTokenAccent,
+            outputTokenAccent: spec.outputTokenAccent,
+          }
+        : base.seriesColors,
+    terminalBackground: spec.terminalBackground,
+    terminalForeground: spec.terminalForeground,
+  };
+}
+
+const LIGHT_VARIANT_SPECS: Record<string, DayNightVariantSpec> = {
+  default: {
+    background: "#F8F7FC",
+    midground: "#1B1426",
+    card: "#FFFFFF",
+    popover: "#FFFFFF",
+    sidebar: "#F2EFFA",
+    primary: "#7C3AED",
+    primaryForeground: "#FFFFFF",
+    hoverBg: "#6D28D9",
+    secondary: "#EDE8F8",
+    muted: "#EFEBF7",
+    mutedForeground: "#5B526E",
+    accent: "#E6DFFA",
+    border: "rgba(109, 40, 217, 0.16)",
+    input: "rgba(109, 40, 217, 0.24)",
+    ring: "#7C3AED",
+    warmGlow: "rgba(124, 58, 237, 0.14)",
+    terminalBackground: "#FBF9FF",
+    terminalForeground: "#1B1426",
+    inputTokenAccent: "#7C3AED",
+    outputTokenAccent: "#9333EA",
+  },
+  midnight: {
+    background: "#F4F5FC",
+    midground: "#171740",
+    card: "#FFFFFF",
+    popover: "#FFFFFF",
+    sidebar: "#EBEDF9",
+    primary: "#4F46E5",
+    primaryForeground: "#FFFFFF",
+    secondary: "#E4E6FA",
+    muted: "#EAEBF8",
+    mutedForeground: "#49477A",
+    accent: "#DDE0F9",
+    border: "rgba(79, 70, 229, 0.18)",
+    input: "rgba(79, 70, 229, 0.26)",
+    ring: "#4F46E5",
+    warmGlow: "rgba(79, 70, 229, 0.14)",
+    terminalBackground: "#F8F9FE",
+    terminalForeground: "#171740",
+  },
+  ember: {
+    background: "#FCF6F0",
+    midground: "#2C1608",
+    card: "#FFFFFF",
+    popover: "#FFFFFF",
+    sidebar: "#F7ECE2",
+    primary: "#C2410C",
+    primaryForeground: "#FFFFFF",
+    secondary: "#F5E3D3",
+    muted: "#F6E9DE",
+    mutedForeground: "#6B4730",
+    accent: "#F2DBC8",
+    border: "rgba(194, 65, 12, 0.18)",
+    input: "rgba(194, 65, 12, 0.26)",
+    ring: "#C2410C",
+    warmGlow: "rgba(217, 115, 22, 0.15)",
+    terminalBackground: "#FFFBF7",
+    terminalForeground: "#2C1608",
+  },
+  mono: {
+    background: "#F7F7F7",
+    midground: "#171717",
+    card: "#FFFFFF",
+    popover: "#FFFFFF",
+    sidebar: "#EFEFEF",
+    primary: "#171717",
+    primaryForeground: "#FFFFFF",
+    secondary: "#EAEAEA",
+    muted: "#EDEDED",
+    mutedForeground: "#525252",
+    accent: "#E4E4E4",
+    border: "rgba(23, 23, 23, 0.16)",
+    input: "rgba(23, 23, 23, 0.24)",
+    ring: "#404040",
+    warmGlow: "rgba(23, 23, 23, 0.1)",
+    terminalBackground: "#FAFAFA",
+    terminalForeground: "#171717",
+  },
+  cyberpunk: {
+    background: "#F3FBF7",
+    midground: "#0A2E1F",
+    card: "#FFFFFF",
+    popover: "#FFFFFF",
+    sidebar: "#E8F6EE",
+    primary: "#047857",
+    primaryForeground: "#FFFFFF",
+    secondary: "#DCF3E7",
+    muted: "#E4F6EC",
+    mutedForeground: "#275743",
+    accent: "#CFEFE0",
+    border: "rgba(4, 120, 87, 0.2)",
+    input: "rgba(4, 120, 87, 0.28)",
+    ring: "#059669",
+    warmGlow: "rgba(5, 150, 105, 0.15)",
+    terminalBackground: "#F7FCF9",
+    terminalForeground: "#0A2E1F",
+  },
+  rose: {
+    background: "#FFF7FA",
+    midground: "#3F1426",
+    card: "#FFFFFF",
+    popover: "#FFFFFF",
+    sidebar: "#FDF0F5",
+    primary: "#BE185D",
+    primaryForeground: "#FFFFFF",
+    secondary: "#FCE7F3",
+    muted: "#F9E4EE",
+    mutedForeground: "#753850",
+    accent: "#FBD5E5",
+    border: "rgba(190, 24, 93, 0.18)",
+    input: "rgba(190, 24, 93, 0.26)",
+    ring: "#DB2777",
+    warmGlow: "rgba(219, 39, 119, 0.14)",
+    terminalBackground: "#FFF9FB",
+    terminalForeground: "#3F1426",
+  },
+};
+
+const DARK_VARIANT_SPECS: Record<string, DayNightVariantSpec> = {
+  "nous-blue": {
+    background: "#0A1324",
+    midground: "#E8F2FD",
+    card: "#0F1B33",
+    popover: "#12203B",
+    sidebar: "#0C172C",
+    primary: "#4A84FE",
+    primaryForeground: "#0A1324",
+    secondary: "#162749",
+    muted: "#13223F",
+    mutedForeground: "#9CB8E0",
+    accent: "#1C3159",
+    border: "rgba(74, 132, 254, 0.24)",
+    input: "rgba(74, 132, 254, 0.32)",
+    ring: "#4A84FE",
+    warmGlow: "rgba(74, 132, 254, 0.25)",
+    terminalBackground: "#0A1324",
+    terminalForeground: "#E8F2FD",
+    inputTokenAccent: "#93C5FD",
+    outputTokenAccent: "#4A84FE",
+  },
+};
+
+const FALLBACK_LIGHT_SPEC: DayNightVariantSpec = {
+  background: "#F8FAFC",
+  midground: "#0F172A",
+  card: "#FFFFFF",
+  popover: "#FFFFFF",
+  sidebar: "#F1F5F9",
+  primary: "#2563EB",
+  primaryForeground: "#FFFFFF",
+  secondary: "#E2E8F0",
+  muted: "#F1F5F9",
+  mutedForeground: "#475569",
+  accent: "#E2E8F0",
+  border: "rgba(15, 23, 42, 0.14)",
+  input: "rgba(15, 23, 42, 0.22)",
+  ring: "#2563EB",
+  warmGlow: "rgba(37, 99, 235, 0.12)",
+  terminalBackground: "#FFFFFF",
+  terminalForeground: "#0F172A",
+};
+
+const FALLBACK_DARK_SPEC: DayNightVariantSpec = {
+  background: "#0D1117",
+  midground: "#E6EDF3",
+  card: "#161B22",
+  popover: "#1C2128",
+  sidebar: "#010409",
+  primary: "#60A5FA",
+  primaryForeground: "#0D1117",
+  secondary: "#21262D",
+  muted: "#1B2028",
+  mutedForeground: "#8B949E",
+  accent: "#262C36",
+  border: "rgba(230, 237, 243, 0.16)",
+  input: "rgba(230, 237, 243, 0.24)",
+  ring: "#60A5FA",
+  warmGlow: "rgba(96, 165, 250, 0.2)",
+  terminalBackground: "#0D1117",
+  terminalForeground: "#E6EDF3",
+};
+
+/**
+ * Resolve a theme definition into explicit Day ("light") or Night ("dark") mode.
+ * If the theme natively matches `mode`, it is returned untouched; otherwise
+ * a paired variant with accessible contrast is returned while keeping typography
+ * and layout settings intact.
+ */
+export function resolveThemeForColorMode(
+  theme: DashboardTheme,
+  mode: ThemeColorMode,
+): DashboardTheme {
+  if (inferThemeColorMode(theme) === mode) {
+    return theme;
+  }
+  const key = theme.name === "default-large" ? "default" : theme.name;
+  const spec =
+    mode === "light"
+      ? (LIGHT_VARIANT_SPECS[key] ?? FALLBACK_LIGHT_SPEC)
+      : (DARK_VARIANT_SPECS[key] ?? FALLBACK_DARK_SPEC);
+  return buildVariantTheme(theme, spec, mode);
+}

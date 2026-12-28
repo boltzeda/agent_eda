@@ -637,6 +637,10 @@ export const en: Translations = {
   theme: {
     title: "Theme",
     switchTheme: "Switch theme",
+    dayView: "Day",
+    nightView: "Night",
+    switchToDay: "Switch to Day view",
+    switchToNight: "Switch to Night view",
     fontTitle: "Font",
     fontDefault: "Theme default",
     fontDefaultHint: "Use the active theme's font",

@@ -16,6 +16,7 @@ import {
   refitWhenTerminalFontLoads,
   TERMINAL_FONT_FAMILY,
 } from "@/lib/terminal-font-refit";
+import { buildTerminalTheme } from "@/lib/terminal-appearance";
 import { cn, themedBody } from "@/lib/utils";
 import { useTheme } from "@/themes";
 import { errorMessage } from "@/lib/api-error";
@@ -58,32 +59,6 @@ type ConnectionState = "connecting" | "ready" | "running" | "closed" | "error";
 interface HermesConsoleModalProps {
   open: boolean;
   onClose: () => void;
-}
-
-function buildTerminalTheme(background: string, foreground: string) {
-  return {
-    background,
-    foreground,
-    cursor: foreground,
-    cursorAccent: background,
-    selectionBackground: "rgba(255, 255, 255, 0.25)",
-    black: "#000000",
-    red: "#ff5f67",
-    green: "#5fffb0",
-    yellow: "#ffd166",
-    blue: "#7aa2ff",
-    magenta: "#d597ff",
-    cyan: "#58e6ff",
-    white: foreground,
-    brightBlack: "#666666",
-    brightRed: "#ff8b90",
-    brightGreen: "#8dffc8",
-    brightYellow: "#ffe08a",
-    brightBlue: "#9dbaff",
-    brightMagenta: "#e4b7ff",
-    brightCyan: "#8ef0ff",
-    brightWhite: "#ffffff",
-  };
 }
 
 function normalizeTerminalText(text: string): string {

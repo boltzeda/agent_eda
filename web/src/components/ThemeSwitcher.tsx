@@ -10,6 +10,7 @@ import { BUILTIN_THEMES, THEME_DEFAULT_FONT_ID, useTheme } from "@/themes";
 import type { DashboardTheme, FontChoice, ThemeListEntry } from "@/themes";
 import { useI18n } from "@/i18n";
 import { cn } from "@/lib/utils";
+import { DayNightToggle } from "./DayNightToggle";
 
 /**
  * Compact theme picker mounted next to the language switcher in the header.
@@ -97,6 +98,9 @@ export function ThemeSwitcher({ collapsed = false, dropUp = false }: ThemeSwitch
           title={sheetTitle}
         >
           <div aria-label={sheetTitle} role="listbox">
+            <div className="px-3 py-2">
+              <DayNightToggle variant="segmented" />
+            </div>
             <ThemeSwitcherOptions
               availableThemes={availableThemes}
               close={close}
@@ -136,6 +140,10 @@ export function ThemeSwitcher({ collapsed = false, dropUp = false }: ThemeSwitch
               >
                 {sheetTitle}
               </Typography>
+            </div>
+
+            <div className="px-3 pt-2 pb-1">
+              <DayNightToggle variant="segmented" />
             </div>
 
             <ThemeSwitcherOptions

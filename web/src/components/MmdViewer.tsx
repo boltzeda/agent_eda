@@ -1,27 +1,47 @@
 import { useState, useRef, useEffect, useCallback, useId, type JSX } from "react";
 import mermaid from "mermaid";
 import { GitBranch, AlertTriangle, Plus, Minus, RotateCcw } from "lucide-react";
+import { useTheme } from "@/themes";
 
-mermaid.initialize({
-  startOnLoad: false,
-  theme: "dark",
-  themeVariables: {
-    primaryColor: "#1e3a2f",
-    primaryTextColor: "#4ade80",
-    primaryBorderColor: "#22c55e",
-    secondaryColor: "#0f2318",
-    tertiaryColor: "#0f2318",
-    lineColor: "#4ade80",
-    mainBkg: "#0d1117",
-    nodeColor: "#1e3a2f",
-    nodeBorder: "#22c55e",
-    clusterBkg: "#0f2318",
-    titleColor: "#4ade80",
-    edgeLabelBackground: "#0d1117",
-    nodeTextColor: "#000000",
-    fontFamily: "JetBrains Mono, monospace",
-  },
-});
+function configureMermaidTheme(isDark: boolean) {
+  mermaid.initialize({
+    startOnLoad: false,
+    theme: isDark ? "dark" : "default",
+    themeVariables: isDark
+      ? {
+          primaryColor: "#1e1b2e",
+          primaryTextColor: "#f3e8ff",
+          primaryBorderColor: "#a855f7",
+          secondaryColor: "#171426",
+          tertiaryColor: "#12101f",
+          lineColor: "#c084fc",
+          mainBkg: "#0f172a",
+          nodeColor: "#1e1b2e",
+          nodeBorder: "#a855f7",
+          clusterBkg: "#161224",
+          titleColor: "#f3e8ff",
+          edgeLabelBackground: "#1e1b2e",
+          nodeTextColor: "#f8fafc",
+          fontFamily: "JetBrains Mono, monospace",
+        }
+      : {
+          primaryColor: "#ffffff",
+          primaryTextColor: "#0f172a",
+          primaryBorderColor: "#7c3aed",
+          secondaryColor: "#faf5ff",
+          tertiaryColor: "#f8fafc",
+          lineColor: "#7c3aed",
+          mainBkg: "#ffffff",
+          nodeColor: "#ffffff",
+          nodeBorder: "#7c3aed",
+          clusterBkg: "#faf5ff",
+          titleColor: "#0f172a",
+          edgeLabelBackground: "#ffffff",
+          nodeTextColor: "#0f172a",
+          fontFamily: "JetBrains Mono, monospace",
+        },
+  });
+}
 
 const MIN_SCALE = 0.15;
 const MAX_SCALE = 8;
@@ -39,9 +59,9 @@ function EmptyTabState({
   return (
     <div className="flex h-full items-center justify-center p-8">
       <div className="text-center">
-        <div className="mx-auto mb-3 text-slate-300">{icon}</div>
-        <p className="text-sm font-semibold text-slate-700">{label}</p>
-        <p className="mt-1 text-xs text-slate-400">{hint}</p>
+        <div className="mx-auto mb-3 text-muted-foreground">{icon}</div>
+        <p className="text-sm font-semibold text-foreground">{label}</p>
+        <p className="mt-1 text-xs text-muted-foreground">{hint}</p>
       </div>
     </div>
   );
@@ -52,6 +72,7 @@ export interface MmdViewerProps {
 }
 
 export function MmdViewer({ content }: MmdViewerProps): JSX.Element {
+  const { isDark } = useTheme();
   const rootRef = useRef<HTMLDivElement>(null);
   const canvasRef = useRef<HTMLDivElement>(null);
   const diagramRef = useRef<HTMLDivElement>(null);
@@ -291,6 +312,7 @@ export function MmdViewer({ content }: MmdViewerProps): JSX.Element {
       try {
         setError(null);
         setReady(false);
+        configureMermaidTheme(isDark);
         const { svg } = await mermaid.render(renderId, content);
         if (cancelled || !diagramRef.current) return;
         if (diagramRef.current) {
@@ -314,37 +336,45 @@ export function MmdViewer({ content }: MmdViewerProps): JSX.Element {
             }
 
             svgEl.querySelectorAll(".node rect, .node polygon, .node circle, .node ellipse").forEach((el) => {
-              (el as HTMLElement).style.setProperty("fill", "#ffffff", "important");
-              (el as HTMLElement).style.setProperty("stroke", "#7c3aed", "important");
+              (el as HTMLElement).style.setProperty("fill", isDark ? "#18142b" : "#ffffff", "important");
+              (el as HTMLElement).style.setProperty("stroke", isDark ? "#a855f7" : "#7c3aed", "important");
               (el as HTMLElement).style.setProperty("stroke-width", "2px", "important");
             });
 
             svgEl.querySelectorAll(".node .label, .nodeLabel, .node text, .node span").forEach((el) => {
-              (el as HTMLElement).style.setProperty("color", "#0f172a", "important");
-              (el as HTMLElement).style.setProperty("fill", "#0f172a", "important");
+              (el as HTMLElement).style.setProperty("color", isDark ? "#f8fafc" : "#0f172a", "important");
+              (el as HTMLElement).style.setProperty("fill", isDark ? "#f8fafc" : "#0f172a", "important");
               (el as HTMLElement).style.setProperty("font-weight", "600", "important");
             });
 
             svgEl.querySelectorAll(".edgeLabel rect, .labelBkg").forEach((el) => {
-              (el as HTMLElement).style.setProperty("fill", "#ffffff", "important");
-              (el as HTMLElement).style.setProperty("stroke", "#e2e8f0", "important");
+              (el as HTMLElement).style.setProperty("fill", isDark ? "#1e1b2e" : "#ffffff", "important");
+              (el as HTMLElement).style.setProperty("stroke", isDark ? "#4c1d95" : "#e2e8f0", "important");
               (el as HTMLElement).style.setProperty("opacity", "1", "important");
             });
 
             svgEl.querySelectorAll(".edgeLabel span, .edgeLabel p, .edgeLabel").forEach((el) => {
-              (el as HTMLElement).style.setProperty("color", "#6d28d9", "important");
+              (el as HTMLElement).style.setProperty("color", isDark ? "#ddd6fe" : "#6d28d9", "important");
               (el as HTMLElement).style.setProperty("background", "transparent", "important");
               (el as HTMLElement).style.setProperty("font-weight", "600", "important");
             });
 
             svgEl.querySelectorAll(".cluster rect").forEach((el) => {
-              (el as HTMLElement).style.setProperty("fill", "#faf5ff", "important");
-              (el as HTMLElement).style.setProperty("stroke", "#ddd6fe", "important");
+              (el as HTMLElement).style.setProperty("fill", isDark ? "#120f20" : "#faf5ff", "important");
+              (el as HTMLElement).style.setProperty("stroke", isDark ? "#5b21b6" : "#ddd6fe", "important");
             });
 
-            svgEl.querySelectorAll("[fill='white'], [fill='#ffffff'], [fill='rgb(255,255,255)']").forEach((el) => {
-              el.setAttribute("fill", "#ffffff");
-            });
+            if (isDark) {
+              svgEl.querySelectorAll("path.path, .flowchart-link, marker path").forEach((el) => {
+                (el as HTMLElement).style.setProperty("stroke", "#c084fc", "important");
+              });
+            }
+
+            if (!isDark) {
+              svgEl.querySelectorAll("[fill='white'], [fill='#ffffff'], [fill='rgb(255,255,255)']").forEach((el) => {
+                el.setAttribute("fill", "#ffffff");
+              });
+            }
           }
 
           setReady(true);
@@ -360,12 +390,12 @@ export function MmdViewer({ content }: MmdViewerProps): JSX.Element {
     return () => {
       cancelled = true;
     };
-  }, [content, fitToView, safeBaseId]);
+  }, [content, fitToView, isDark, safeBaseId]);
 
   if (!content) {
     return (
       <EmptyTabState
-        icon={<GitBranch className="h-10 w-10 text-slate-300" />}
+        icon={<GitBranch className="h-10 w-10 text-muted-foreground" />}
         label="No MMD diagram"
         hint="Provide a valid .mmd file content string"
       />
@@ -373,7 +403,7 @@ export function MmdViewer({ content }: MmdViewerProps): JSX.Element {
   }
 
   return (
-    <div className="h-full flex flex-col bg-slate-50">
+    <div className={`h-full flex flex-col ${isDark ? "bg-slate-950" : "bg-slate-50"}`}>
       <div
         ref={rootRef}
         onDoubleClick={() => {
@@ -384,9 +414,11 @@ export function MmdViewer({ content }: MmdViewerProps): JSX.Element {
             applyTransform(true);
           }
         }}
-        className="relative flex-1 overflow-hidden bg-slate-50/60 cursor-grab select-none"
+        className={`relative flex-1 overflow-hidden cursor-grab select-none ${
+          isDark ? "bg-slate-950/80" : "bg-slate-50/60"
+        }`}
         style={{
-          backgroundImage: "radial-gradient(circle, #cbd5e1 1.2px, transparent 1.2px)",
+          backgroundImage: `radial-gradient(circle, ${isDark ? "#334155" : "#cbd5e1"} 1.2px, transparent 1.2px)`,
           backgroundSize: "24px 24px",
         }}
       >
@@ -399,7 +431,7 @@ export function MmdViewer({ content }: MmdViewerProps): JSX.Element {
           {error ? (
             <div className="flex flex-col items-center gap-3 p-8 max-w-sm">
               <AlertTriangle className="h-8 w-8 text-rose-500" />
-              <p className="text-sm text-rose-600 font-mono">{error}</p>
+              <p className="text-sm text-rose-500 font-mono">{error}</p>
             </div>
           ) : (
             <div
@@ -412,40 +444,68 @@ export function MmdViewer({ content }: MmdViewerProps): JSX.Element {
 
         {/* Pan hint */}
         {showHint && ready && (
-          <div className="absolute top-3 left-1/2 -translate-x-1/2 text-[11px] font-semibold text-slate-400 pointer-events-none whitespace-nowrap bg-white/80 backdrop-blur px-3 py-1 rounded-full border border-slate-200/60 shadow-xs">
+          <div
+            className={`absolute top-3 left-1/2 -translate-x-1/2 text-[11px] font-semibold pointer-events-none whitespace-nowrap backdrop-blur px-3 py-1 rounded-full border shadow-xs ${
+              isDark
+                ? "text-slate-400 bg-slate-900/80 border-slate-800"
+                : "text-slate-400 bg-white/80 border-slate-200/60"
+            }`}
+          >
             drag to pan · scroll to zoom · double-click to toggle fit
           </div>
         )}
 
         {/* Toolbar */}
-        <div className="absolute bottom-4 left-1/2 -translate-x-1/2 flex items-center gap-1.5 bg-white/95 backdrop-blur-md border border-slate-200/90 shadow-lg shadow-slate-900/5 rounded-2xl px-3 py-1.5 z-20 select-none">
+        <div
+          className={`absolute bottom-4 left-1/2 -translate-x-1/2 flex items-center gap-1.5 backdrop-blur-md border shadow-lg rounded-2xl px-3 py-1.5 z-20 select-none ${
+            isDark
+              ? "bg-slate-900/95 border-slate-700/80 shadow-black/30"
+              : "bg-white/95 border-slate-200/90 shadow-slate-900/5"
+          }`}
+        >
           <button
             type="button"
             onClick={() => zoomCenter(-ZOOM_STEP)}
-            className="p-1.5 rounded-xl hover:bg-violet-50 text-slate-600 hover:text-violet-700 transition-colors"
+            className={`p-1.5 rounded-xl transition-colors ${
+              isDark
+                ? "hover:bg-violet-500/20 text-slate-300 hover:text-violet-300"
+                : "hover:bg-violet-50 text-slate-600 hover:text-violet-700"
+            }`}
             title="Zoom out"
           >
             <Minus className="h-3.5 w-3.5" />
           </button>
-          <span className="text-xs font-mono font-bold text-slate-800 min-w-[46px] text-center tabular-nums px-1">
+          <span
+            className={`text-xs font-mono font-bold min-w-[46px] text-center tabular-nums px-1 ${
+              isDark ? "text-slate-100" : "text-slate-800"
+            }`}
+          >
             {zoomPct}%
           </span>
           <button
             type="button"
             onClick={() => zoomCenter(ZOOM_STEP)}
-            className="p-1.5 rounded-xl hover:bg-violet-50 text-slate-600 hover:text-violet-700 transition-colors"
+            className={`p-1.5 rounded-xl transition-colors ${
+              isDark
+                ? "hover:bg-violet-500/20 text-slate-300 hover:text-violet-300"
+                : "hover:bg-violet-50 text-slate-600 hover:text-violet-700"
+            }`}
             title="Zoom in"
           >
             <Plus className="h-3.5 w-3.5" />
           </button>
-          <div className="w-px h-4 bg-slate-200 mx-1" />
+          <div className={`w-px h-4 mx-1 ${isDark ? "bg-slate-700" : "bg-slate-200"}`} />
           <button
             type="button"
             onClick={() => {
               stateRef.current = { scale: 1, tx: 32, ty: 32 };
               applyTransform(true);
             }}
-            className="px-2 py-1 rounded-xl hover:bg-violet-50 text-slate-600 hover:text-violet-700 transition-colors text-xs font-bold"
+            className={`px-2 py-1 rounded-xl transition-colors text-xs font-bold ${
+              isDark
+                ? "hover:bg-violet-500/20 text-slate-300 hover:text-violet-300"
+                : "hover:bg-violet-50 text-slate-600 hover:text-violet-700"
+            }`}
             title="Zoom to 100%"
           >
             100%
@@ -453,7 +513,11 @@ export function MmdViewer({ content }: MmdViewerProps): JSX.Element {
           <button
             type="button"
             onClick={resetView}
-            className="p-1.5 rounded-xl hover:bg-violet-50 text-slate-600 hover:text-violet-700 transition-colors"
+            className={`p-1.5 rounded-xl transition-colors ${
+              isDark
+                ? "hover:bg-violet-500/20 text-slate-300 hover:text-violet-300"
+                : "hover:bg-violet-50 text-slate-600 hover:text-violet-700"
+            }`}
             title="Reset view"
           >
             <RotateCcw className="h-3.5 w-3.5" />

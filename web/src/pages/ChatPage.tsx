@@ -1855,7 +1855,7 @@ export default function ChatPage({ isActive = true }: { isActive?: boolean }) {
                       key={item.key}
                       style={{ left: `${item.x}px`, top: `${item.y}px` }}
                       onMouseDown={(e) => e.stopPropagation()}
-                      className="pointer-events-auto absolute flex items-center gap-0.5 rounded border border-white/25 bg-zinc-900/90 px-1 py-0.5 shadow-md backdrop-blur-sm"
+                      className="pointer-events-auto absolute flex items-center gap-0.5 rounded border border-border bg-card/95 px-1 py-0.5 shadow-md backdrop-blur-sm"
                     >
                       <button
                         type="button"
@@ -1866,7 +1866,7 @@ export default function ChatPage({ isActive = true }: { isActive?: boolean }) {
                         disabled={isBusy}
                         title={`Download ${item.path}`}
                         aria-label={`Download ${getFileName(item.path)}`}
-                        className="inline-flex h-4 w-4 items-center justify-center rounded text-white/90 hover:bg-white/20 hover:text-white disabled:opacity-40"
+                        className="inline-flex h-4 w-4 items-center justify-center rounded text-foreground/90 hover:bg-muted hover:text-foreground disabled:opacity-40"
                       >
                         <Download className="h-3 w-3" />
                       </button>
@@ -1879,7 +1879,7 @@ export default function ChatPage({ isActive = true }: { isActive?: boolean }) {
                           }}
                           title={`Open ${getFileName(item.path)} in ${viewerLabel}`}
                           aria-label={`Open ${getFileName(item.path)} in ${viewerLabel}`}
-                          className="inline-flex h-4 w-4 items-center justify-center rounded text-emerald-300 hover:bg-emerald-500/25 hover:text-emerald-200"
+                          className="inline-flex h-4 w-4 items-center justify-center rounded text-emerald-600 hover:bg-emerald-500/20 hover:text-emerald-500 dark:text-emerald-300 dark:hover:text-emerald-200"
                         >
                           <Eye className="h-3 w-3" />
                         </button>

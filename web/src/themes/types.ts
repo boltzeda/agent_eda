@@ -18,6 +18,9 @@
  * needs a softer `destructive` red than the derived default).
  */
 
+/** Global Day / Night color mode for dashboard themes. */
+export type ThemeColorMode = "light" | "dark";
+
 /** A color layer: hex base + alpha (0–1). */
 export interface ThemeLayer {
   alpha: number;

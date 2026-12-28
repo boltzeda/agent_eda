@@ -3,6 +3,7 @@ import { useLocation, useSearchParams } from "react-router";
 import { Download, Loader2, Upload } from "lucide-react";
 import { loadKicadTextFile, type KicadViewerLocationState } from "@/lib/kicad-file-loader";
 import { getKicadFileName } from "@/lib/kicad-pcb";
+import { useTheme } from "@/themes";
 
 // ─── Robust iterative S-expression parser ─────────────────────────────────────
 
@@ -472,11 +473,19 @@ export interface KiCadSchViewerEmbedProps {
 export function KiCadSchViewerEmbed({
   content,
   fileName = "",
-  initialTheme = "light",
+  initialTheme,
   onOpenFileClick,
   onDownload,
 }: KiCadSchViewerEmbedProps): JSX.Element {
-  const [theme, setTheme] = useState<ThemeKey>(initialTheme);
+  const { isDark } = useTheme();
+  const defaultThemeKey: ThemeKey = initialTheme ?? (isDark ? "dark" : "light");
+  const [themeOverride, setThemeOverride] = useState<ThemeKey | null>(null);
+  const [prevGlobalDark, setPrevGlobalDark] = useState(isDark);
+  if (prevGlobalDark !== isDark) {
+    setPrevGlobalDark(isDark);
+    setThemeOverride(null);
+  }
+  const theme: ThemeKey = themeOverride ?? defaultThemeKey;
   const [showGrid, setShowGrid] = useState(true);
   const [zoom, setZoom] = useState(1);
   const [pan, setPan] = useState({ x: 0, y: 0 });
@@ -925,7 +934,7 @@ export function KiCadSchViewerEmbed({
               <span>Download</span>
             </button>
           )}
-          <button type="button" onClick={() => setTheme((t) => (t === "dark" ? "light" : "dark"))} style={mkBtn()}>
+          <button type="button" onClick={() => setThemeOverride(theme === "dark" ? "light" : "dark")} style={mkBtn()}>
             {theme === "dark" ? "☀" : "☾"}
           </button>
         </div>
@@ -964,6 +973,7 @@ export function KiCadSchViewerEmbed({
 // ─── Route-aware standalone page wrapper ──────────────────────────────────────
 
 export default function KiCadSchViewer(): JSX.Element {
+  const { isDark } = useTheme();
   const [token] = useState(() => localStorage.getItem("token"));
   const [content, setContent] = useState("");
   const [fileName, setFileName] = useState("");
@@ -1065,11 +1075,11 @@ export default function KiCadSchViewer(): JSX.Element {
 
   if (loading) {
     return (
-      <div className="h-[calc(100dvh-5.5rem)] min-h-[36rem] flex items-center justify-center bg-slate-50 text-slate-800 rounded-xl border border-slate-200">
+      <div className="h-[calc(100dvh-5.5rem)] min-h-[36rem] flex items-center justify-center rounded-xl border border-border bg-card text-foreground">
         {fileInput}
         <div className="text-center">
-          <Loader2 className="w-12 h-12 text-sky-600 animate-spin mx-auto mb-4" />
-          <p className="text-lg font-bold text-slate-900">Loading KiCad Schematic...</p>
+          <Loader2 className="w-12 h-12 text-sky-500 animate-spin mx-auto mb-4" />
+          <p className="text-lg font-bold text-foreground">Loading KiCad Schematic...</p>
         </div>
       </div>
     );
@@ -1077,7 +1087,7 @@ export default function KiCadSchViewer(): JSX.Element {
 
   if (content) {
     return (
-      <div className="w-full h-[calc(100dvh-5.5rem)] min-h-[36rem] overflow-hidden rounded-xl border border-slate-200">
+      <div className="w-full h-[calc(100dvh-5.5rem)] min-h-[36rem] overflow-hidden rounded-xl border border-border">
         {fileInput}
         <KiCadSchViewerEmbed
           content={content}
@@ -1089,10 +1099,10 @@ export default function KiCadSchViewer(): JSX.Element {
     );
   }
 
-  const c = THEMES.light;
+  const c = isDark ? THEMES.dark : THEMES.light;
   return (
     <div
-      className="w-full h-[calc(100dvh-5.5rem)] min-h-[36rem] rounded-xl border border-slate-200"
+      className="w-full h-[calc(100dvh-5.5rem)] min-h-[36rem] rounded-xl border border-border"
       style={{ display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", background: c.bg, color: c.text, fontFamily: "monospace" }}
       onDrop={(e) => {
         e.preventDefault();

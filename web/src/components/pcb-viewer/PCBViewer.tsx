@@ -22,6 +22,7 @@ import {
 import { Tabs, TabsContent } from '@/components/ui/tabs';
 import { loadKicadTextFile, looksLikeHtml, type KicadViewerLocationState } from '@/lib/kicad-file-loader';
 import { getKicadPcbFileName } from '@/lib/kicad-pcb';
+import { useTheme } from '@/themes';
 
 import type {
   PCBData,
@@ -67,11 +68,12 @@ export function PCBViewerCore({
   onLocalFileLoaded,
   defaultSidebarOpen
 }: PCBViewerCoreProps): JSX.Element {
+  const { isDark } = useTheme();
   const [pcbData, setPcbData] = useState<PCBData | null>(null);
   const [loading, setLoading] = useState<boolean>(true);
   const [error, setError] = useState<string | null>(null);
 
-  const [theme] = useState<ThemeMode>('light');
+  const theme: ThemeMode = isDark ? 'dark' : 'light';
   const [viewMode, setViewMode] = useState<ViewMode>('3d');
   const [activeTool, setActiveTool] = useState<ActiveTool>('select');
   const [solderMaskColor, setSolderMaskColor] = useState<SolderMaskColor>('green');
@@ -844,19 +846,21 @@ export default function PCBViewer(): JSX.Element {
     }
   };
 
+  const { isDark } = useTheme();
+
   if (loading) {
     return (
-      <div className="h-[calc(100dvh-5.5rem)] min-h-[36rem] flex items-center justify-center bg-slate-50 text-slate-800 rounded-xl border border-slate-200">
+      <div className={`h-[calc(100dvh-5.5rem)] min-h-[36rem] flex items-center justify-center rounded-xl border ${isDark ? 'bg-slate-950 text-slate-200 border-slate-800' : 'bg-slate-50 text-slate-800 border-slate-200'}`}>
         <div className="text-center">
           <Loader2 className="w-12 h-12 text-violet-600 animate-spin mx-auto mb-4" />
-          <p className="text-lg font-bold text-slate-900">Loading PCB Design...</p>
+          <p className={`text-lg font-bold ${isDark ? 'text-slate-100' : 'text-slate-900'}`}>Loading PCB Design...</p>
         </div>
       </div>
     );
   }
 
   return (
-    <Tabs defaultValue="thermal" className="w-full h-[calc(100dvh-5.5rem)] min-h-[36rem] flex flex-col bg-slate-50 overflow-hidden rounded-xl border border-slate-200">
+    <Tabs defaultValue="thermal" className={`w-full h-[calc(100dvh-5.5rem)] min-h-[36rem] flex flex-col overflow-hidden rounded-xl border ${isDark ? 'bg-slate-950 border-slate-800' : 'bg-slate-50 border-slate-200'}`}>
       <TabsContent value="thermal" className="flex-1 min-h-0 h-full m-0 p-0 overflow-hidden">
         <PCBViewerCore
           initialContent={currentFileContent}
@@ -877,26 +881,26 @@ export default function PCBViewer(): JSX.Element {
         />
       </TabsContent>
 
-      <TabsContent value="si" className="flex-1 h-full m-0 p-6 overflow-auto bg-slate-50 text-slate-800">
-        {csvLoading && <p className="text-slate-500 font-semibold text-sm">Loading CSV data...</p>}
-        {csvError && <p className="text-rose-600 font-semibold text-sm">{csvError}</p>}
+      <TabsContent value="si" className={`flex-1 h-full m-0 p-6 overflow-auto ${isDark ? 'bg-slate-950 text-slate-200' : 'bg-slate-50 text-slate-800'}`}>
+        {csvLoading && <p className={`font-semibold text-sm ${isDark ? 'text-slate-400' : 'text-slate-500'}`}>Loading CSV data...</p>}
+        {csvError && <p className="text-rose-500 font-semibold text-sm">{csvError}</p>}
         {!csvLoading && !csvError && csvRows.length > 0 && (
-          <div className="overflow-x-auto rounded-2xl border border-slate-200 bg-white shadow-xs">
-            <table className="min-w-full text-sm text-slate-800">
-              <thead className="bg-slate-50/90 border-b border-slate-200">
+          <div className={`overflow-x-auto rounded-2xl border shadow-xs ${isDark ? 'border-slate-800 bg-slate-900' : 'border-slate-200 bg-white'}`}>
+            <table className={`min-w-full text-sm ${isDark ? 'text-slate-200' : 'text-slate-800'}`}>
+              <thead className={`border-b ${isDark ? 'bg-slate-900/90 border-slate-800' : 'bg-slate-50/90 border-slate-200'}`}>
                 <tr>
                   {csvHeaders.map((header, idx) => (
-                    <th key={idx} className="px-4 py-3 text-left font-bold text-slate-700 text-xs uppercase tracking-wider">
+                    <th key={idx} className={`px-4 py-3 text-left font-bold text-xs uppercase tracking-wider ${isDark ? 'text-slate-300' : 'text-slate-700'}`}>
                       {header}
                     </th>
                   ))}
                 </tr>
               </thead>
-              <tbody className="divide-y divide-slate-100">
+              <tbody className={isDark ? 'divide-y divide-slate-800' : 'divide-y divide-slate-100'}>
                 {csvRows.map((row, rowIdx) => (
-                  <tr key={rowIdx} className="hover:bg-violet-50/40 transition-colors">
+                  <tr key={rowIdx} className={`transition-colors ${isDark ? 'hover:bg-violet-950/30' : 'hover:bg-violet-50/40'}`}>
                     {row.map((cell, cellIdx) => (
-                      <td key={cellIdx} className="px-4 py-2.5 text-xs text-slate-700 font-mono">
+                      <td key={cellIdx} className={`px-4 py-2.5 text-xs font-mono ${isDark ? 'text-slate-300' : 'text-slate-700'}`}>
                         {cell}
                       </td>
                     ))}

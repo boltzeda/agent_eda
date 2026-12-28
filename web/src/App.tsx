@@ -105,6 +105,7 @@ const SystemPage = lazy(() => import("@/pages/SystemPage"));
 const ChatPage = lazy(() => import("@/pages/BrowserChatPage"));
 import { LanguageSwitcher } from "@/components/LanguageSwitcher";
 import { ThemeSwitcher } from "@/components/ThemeSwitcher";
+import { DayNightToggle } from "@/components/DayNightToggle";
 import { useI18n } from "@/i18n";
 import type { Translations } from "@/i18n/types";
 import { PluginPage, PluginSlot, usePlugins } from "@/plugins";
@@ -583,6 +584,8 @@ export default function App() {
             {t.app.brand}
           </Typography>
         </div>
+
+        <DayNightToggle collapsed className="ml-auto" />
       </header>
 
       {mobileOpen && (
@@ -731,6 +734,16 @@ export default function App() {
                   tooltipWarmRef={tooltipWarmRef}
                 >
                   <ThemeSwitcher collapsed={isDesktopCollapsed} dropUp />
+                </SidebarIconWithTooltip>
+
+                <SidebarIconWithTooltip
+                  collapsed={isDesktopCollapsed}
+                  label={
+                    theme ? `${t.theme?.dayView ?? "Day"} / ${t.theme?.nightView ?? "Night"}` : "Day / Night"
+                  }
+                  tooltipWarmRef={tooltipWarmRef}
+                >
+                  <DayNightToggle collapsed={isDesktopCollapsed} />
                 </SidebarIconWithTooltip>
 
                 <SidebarIconWithTooltip

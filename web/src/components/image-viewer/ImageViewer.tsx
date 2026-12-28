@@ -15,6 +15,7 @@ import {
   type KicadViewerLocationState,
 } from "@/lib/kicad-file-loader";
 import { getImageExtension, getImageMimeType, getKicadFileName } from "@/lib/kicad-pcb";
+import { useTheme } from "@/themes";
 
 type SurfaceBackdrop = "checker" | "dark" | "light";
 
@@ -54,6 +55,7 @@ export function ImageViewerEmbed({
   onDownload,
   className,
 }: ImageViewerEmbedProps): JSX.Element {
+  const { isDark } = useTheme();
   const viewportRef = useRef<HTMLDivElement | null>(null);
   const [naturalSize, setNaturalSize] = useState<{ width: number; height: number } | null>(null);
   const [zoom, setZoom] = useState(1);
@@ -144,13 +146,21 @@ export function ImageViewerEmbed({
 
   const backdropStyle: React.CSSProperties =
     backdrop === "checker"
-      ? {
-          backgroundColor: "#141821",
-          backgroundImage:
-            "linear-gradient(45deg, #1d2330 25%, transparent 25%), linear-gradient(-45deg, #1d2330 25%, transparent 25%), linear-gradient(45deg, transparent 75%, #1d2330 75%), linear-gradient(-45deg, transparent 75%, #1d2330 75%)",
-          backgroundSize: "20px 20px",
-          backgroundPosition: "0 0, 0 10px, 10px -10px, -10px 0",
-        }
+      ? isDark
+        ? {
+            backgroundColor: "#141821",
+            backgroundImage:
+              "linear-gradient(45deg, #1d2330 25%, transparent 25%), linear-gradient(-45deg, #1d2330 25%, transparent 25%), linear-gradient(45deg, transparent 75%, #1d2330 75%), linear-gradient(-45deg, transparent 75%, #1d2330 75%)",
+            backgroundSize: "20px 20px",
+            backgroundPosition: "0 0, 0 10px, 10px -10px, -10px 0",
+          }
+        : {
+            backgroundColor: "#f1f5f9",
+            backgroundImage:
+              "linear-gradient(45deg, #e2e8f0 25%, transparent 25%), linear-gradient(-45deg, #e2e8f0 25%, transparent 25%), linear-gradient(45deg, transparent 75%, #e2e8f0 75%), linear-gradient(-45deg, transparent 75%, #e2e8f0 75%)",
+            backgroundSize: "20px 20px",
+            backgroundPosition: "0 0, 0 10px, 10px -10px, -10px 0",
+          }
       : backdrop === "light"
         ? { backgroundColor: "#f8fafc" }
         : { backgroundColor: "#0b0f17" };
@@ -158,29 +168,54 @@ export function ImageViewerEmbed({
   const formatLabel = formatFormatLabel(fileName, mimeType);
   const sizeLabel = formatFileSize(fileSize);
 
+  const btnClass = isDark
+    ? "border-slate-700 bg-slate-800/80 text-slate-200 hover:bg-slate-700"
+    : "border-slate-200 bg-white text-slate-700 hover:bg-slate-100";
+
   return (
-    <div className={`flex h-full w-full flex-col bg-slate-950 text-slate-100 ${className || ""}`}>
-      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-800 bg-slate-900/95 px-3 py-2 text-xs">
+    <div
+      className={`flex h-full w-full flex-col ${
+        isDark ? "bg-slate-950 text-slate-100" : "bg-slate-50 text-slate-900"
+      } ${className || ""}`}
+    >
+      <div
+        className={`flex flex-wrap items-center justify-between gap-2 border-b px-3 py-2 text-xs ${
+          isDark ? "border-slate-800 bg-slate-900/95" : "border-slate-200 bg-white/95"
+        }`}
+      >
         <div className="flex min-w-0 items-center gap-2">
-          <ImageIcon className="h-4 w-4 shrink-0 text-violet-400" />
-          <span className="truncate font-mono font-semibold text-slate-100" title={fileName}>
+          <ImageIcon className={`h-4 w-4 shrink-0 ${isDark ? "text-violet-400" : "text-violet-600"}`} />
+          <span
+            className={`truncate font-mono font-semibold ${isDark ? "text-slate-100" : "text-slate-900"}`}
+            title={fileName}
+          >
             {fileName}
           </span>
-          <span className="rounded bg-violet-500/20 px-1.5 py-0.5 font-mono text-[10px] font-semibold text-violet-300">
+          <span
+            className={`rounded px-1.5 py-0.5 font-mono text-[10px] font-semibold ${
+              isDark ? "bg-violet-500/20 text-violet-300" : "bg-violet-500/15 text-violet-700"
+            }`}
+          >
             {formatLabel}
           </span>
           {naturalSize && (
-            <span className="font-mono text-[11px] text-slate-400">
+            <span className={`font-mono text-[11px] ${isDark ? "text-slate-400" : "text-slate-500"}`}>
               {naturalSize.width} × {naturalSize.height} px
             </span>
           )}
           {sizeLabel && (
-            <span className="font-mono text-[11px] text-slate-500">{sizeLabel}</span>
+            <span className={`font-mono text-[11px] ${isDark ? "text-slate-500" : "text-slate-400"}`}>
+              {sizeLabel}
+            </span>
           )}
         </div>
 
         <div className="flex flex-wrap items-center gap-1.5">
-          <div className="flex items-center rounded-md border border-slate-700 bg-slate-950/70 p-0.5">
+          <div
+            className={`flex items-center rounded-md border p-0.5 ${
+              isDark ? "border-slate-700 bg-slate-950/70" : "border-slate-200 bg-slate-100"
+            }`}
+          >
             {(["checker", "dark", "light"] as const).map((mode) => (
               <button
                 key={mode}
@@ -189,7 +224,9 @@ export function ImageViewerEmbed({
                 className={`rounded px-2 py-0.5 text-[11px] capitalize transition ${
                   backdrop === mode
                     ? "bg-violet-600 text-white"
-                    : "text-slate-400 hover:text-slate-200"
+                    : isDark
+                      ? "text-slate-400 hover:text-slate-200"
+                      : "text-slate-600 hover:text-slate-900"
                 }`}
               >
                 {mode}
@@ -202,11 +239,11 @@ export function ImageViewerEmbed({
             onClick={() => setZoom((z) => Math.max(0.05, z / 1.25))}
             title="Zoom out"
             aria-label="Zoom out"
-            className="inline-flex h-7 w-7 items-center justify-center rounded border border-slate-700 bg-slate-800/80 text-slate-200 hover:bg-slate-700"
+            className={`inline-flex h-7 w-7 items-center justify-center rounded border ${btnClass}`}
           >
             <ZoomOut className="h-3.5 w-3.5" />
           </button>
-          <span className="min-w-[3.2rem] text-center font-mono text-[11px] text-slate-300">
+          <span className={`min-w-[3.2rem] text-center font-mono text-[11px] ${isDark ? "text-slate-300" : "text-slate-700"}`}>
             {Math.round(zoom * 100)}%
           </span>
           <button
@@ -214,7 +251,7 @@ export function ImageViewerEmbed({
             onClick={() => setZoom((z) => Math.min(16, z * 1.25))}
             title="Zoom in"
             aria-label="Zoom in"
-            className="inline-flex h-7 w-7 items-center justify-center rounded border border-slate-700 bg-slate-800/80 text-slate-200 hover:bg-slate-700"
+            className={`inline-flex h-7 w-7 items-center justify-center rounded border ${btnClass}`}
           >
             <ZoomIn className="h-3.5 w-3.5" />
           </button>
@@ -225,7 +262,7 @@ export function ImageViewerEmbed({
               setPan({ x: 0, y: 0 });
             }}
             title="Actual size (100%)"
-            className="rounded border border-slate-700 bg-slate-800/80 px-2 py-1 font-mono text-[11px] text-slate-200 hover:bg-slate-700"
+            className={`rounded border px-2 py-1 font-mono text-[11px] ${btnClass}`}
           >
             1:1
           </button>
@@ -234,7 +271,7 @@ export function ImageViewerEmbed({
             onClick={() => fitView()}
             title="Fit to screen"
             aria-label="Fit to screen"
-            className="inline-flex h-7 items-center gap-1 rounded border border-slate-700 bg-slate-800/80 px-2 text-[11px] text-slate-200 hover:bg-slate-700"
+            className={`inline-flex h-7 items-center gap-1 rounded border px-2 text-[11px] ${btnClass}`}
           >
             <Maximize2 className="h-3.5 w-3.5" />
             Fit
@@ -244,7 +281,7 @@ export function ImageViewerEmbed({
             onClick={() => setRotation((r) => (r + 90) % 360)}
             title="Rotate 90°"
             aria-label="Rotate 90 degrees"
-            className="inline-flex h-7 w-7 items-center justify-center rounded border border-slate-700 bg-slate-800/80 text-slate-200 hover:bg-slate-700"
+            className={`inline-flex h-7 w-7 items-center justify-center rounded border ${btnClass}`}
           >
             <RotateCw className="h-3.5 w-3.5" />
           </button>
@@ -252,7 +289,7 @@ export function ImageViewerEmbed({
             <button
               type="button"
               onClick={onOpenFileClick}
-              className="inline-flex h-7 items-center gap-1 rounded border border-slate-700 bg-slate-800/80 px-2 text-[11px] text-slate-200 hover:bg-slate-700"
+              className={`inline-flex h-7 items-center gap-1 rounded border px-2 text-[11px] ${btnClass}`}
             >
               <FolderOpen className="h-3.5 w-3.5" />
               Open
@@ -263,7 +300,11 @@ export function ImageViewerEmbed({
               type="button"
               onClick={onDownload}
               aria-label={`Download ${fileName}`}
-              className="inline-flex h-7 items-center gap-1 rounded border border-violet-500/40 bg-violet-600/20 px-2 text-[11px] text-violet-200 hover:bg-violet-600/35"
+              className={`inline-flex h-7 items-center gap-1 rounded border px-2 text-[11px] ${
+                isDark
+                  ? "border-violet-500/40 bg-violet-600/20 text-violet-200 hover:bg-violet-600/35"
+                  : "border-violet-500/30 bg-violet-600/10 text-violet-700 hover:bg-violet-600/20"
+              }`}
             >
               <Download className="h-3.5 w-3.5" />
               Download
@@ -283,7 +324,13 @@ export function ImageViewerEmbed({
         className="relative flex flex-1 cursor-grab items-center justify-center overflow-hidden select-none active:cursor-grabbing"
       >
         {imgError ? (
-          <div className="rounded-lg border border-rose-500/40 bg-slate-900/90 px-4 py-3 text-xs text-rose-300">
+          <div
+            className={`rounded-lg border px-4 py-3 text-xs ${
+              isDark
+                ? "border-rose-500/40 bg-slate-900/90 text-rose-300"
+                : "border-rose-300 bg-rose-50 text-rose-700"
+            }`}
+          >
             {imgError}
           </div>
         ) : (
@@ -438,13 +485,27 @@ export default function ImageViewer(): JSX.Element {
     />
   );
 
+  const { isDark } = useTheme();
+
   if (loading) {
     return (
-      <div className="flex h-[calc(100dvh-5.5rem)] min-h-[36rem] items-center justify-center rounded-xl border border-slate-800 bg-slate-950 text-slate-200">
+      <div
+        className={`flex h-[calc(100dvh-5.5rem)] min-h-[36rem] items-center justify-center rounded-xl border ${
+          isDark
+            ? "border-slate-800 bg-slate-950 text-slate-200"
+            : "border-slate-200 bg-slate-50 text-slate-800"
+        }`}
+      >
         {fileInput}
         <div className="text-center">
-          <Loader2 className="mx-auto mb-4 h-12 w-12 animate-spin text-violet-400" />
-          <p className="text-lg font-semibold text-slate-100">Loading Image...</p>
+          <Loader2
+            className={`mx-auto mb-4 h-12 w-12 animate-spin ${
+              isDark ? "text-violet-400" : "text-violet-600"
+            }`}
+          />
+          <p className={`text-lg font-semibold ${isDark ? "text-slate-100" : "text-slate-900"}`}>
+            Loading Image...
+          </p>
         </div>
       </div>
     );
@@ -452,7 +513,11 @@ export default function ImageViewer(): JSX.Element {
 
   if (imageState) {
     return (
-      <div className="h-[calc(100dvh-5.5rem)] min-h-[36rem] w-full overflow-hidden rounded-xl border border-slate-800">
+      <div
+        className={`h-[calc(100dvh-5.5rem)] min-h-[36rem] w-full overflow-hidden rounded-xl border ${
+          isDark ? "border-slate-800" : "border-slate-200"
+        }`}
+      >
         {fileInput}
         <ImageViewerEmbed
           src={imageState.objectUrl}
@@ -468,7 +533,11 @@ export default function ImageViewer(): JSX.Element {
 
   return (
     <div
-      className="flex h-[calc(100dvh-5.5rem)] min-h-[36rem] w-full flex-col items-center justify-center rounded-xl border border-slate-800 bg-slate-950 text-slate-200"
+      className={`flex h-[calc(100dvh-5.5rem)] min-h-[36rem] w-full flex-col items-center justify-center rounded-xl border ${
+        isDark
+          ? "border-slate-800 bg-slate-950 text-slate-200"
+          : "border-slate-200 bg-slate-50 text-slate-800"
+      }`}
       onDrop={(e) => {
         e.preventDefault();
         setDragging(false);
@@ -483,24 +552,36 @@ export default function ImageViewer(): JSX.Element {
       {fileInput}
       <div
         className={`max-w-md rounded-xl border-2 border-dashed p-10 text-center transition ${
-          dragging ? "border-violet-400 bg-violet-950/20" : "border-slate-700 bg-slate-900/50"
+          dragging
+            ? isDark
+              ? "border-violet-400 bg-violet-950/20"
+              : "border-violet-500 bg-violet-50/70"
+            : isDark
+              ? "border-slate-700 bg-slate-900/50"
+              : "border-slate-300 bg-white"
         }`}
       >
-        <ImageIcon className="mx-auto mb-3 h-10 w-10 text-violet-400" />
-        <div className="mb-2 text-base font-semibold text-slate-100">
+        <ImageIcon className={`mx-auto mb-3 h-10 w-10 ${isDark ? "text-violet-400" : "text-violet-600"}`} />
+        <div className={`mb-2 text-base font-semibold ${isDark ? "text-slate-100" : "text-slate-900"}`}>
           Drop an SVG, PNG, or JPG image here
         </div>
-        <p className="mb-4 text-xs text-slate-400">
+        <p className={`mb-4 text-xs ${isDark ? "text-slate-400" : "text-slate-500"}`}>
           Supports .svg, .png, .jpg, .jpeg, .webp, .gif, and .bmp
         </p>
         <button
           type="button"
           onClick={() => fileInputRef.current?.click()}
-          className="rounded-md border border-slate-700 bg-slate-800 px-3.5 py-1.5 text-xs font-medium text-slate-200 hover:bg-slate-700"
+          className={`rounded-md border px-3.5 py-1.5 text-xs font-medium ${
+            isDark
+              ? "border-slate-700 bg-slate-800 text-slate-200 hover:bg-slate-700"
+              : "border-slate-300 bg-slate-100 text-slate-800 hover:bg-slate-200"
+          }`}
         >
           Select Image File
         </button>
-        {error && <div className="mt-4 text-xs text-rose-400">{error}</div>}
+        {error && (
+          <div className={`mt-4 text-xs ${isDark ? "text-rose-400" : "text-rose-600"}`}>{error}</div>
+        )}
       </div>
     </div>
   );

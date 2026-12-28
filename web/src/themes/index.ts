@@ -1,5 +1,11 @@
 export { ThemeProvider, useTheme } from "./context";
-export { BUILTIN_THEMES, defaultTheme } from "./presets";
+export {
+  BUILTIN_THEMES,
+  defaultTheme,
+  inferThemeColorMode,
+  isHexLight,
+  resolveThemeForColorMode,
+} from "./presets";
 export {
   FONT_CHOICES,
   THEME_DEFAULT_FONT_ID,
@@ -7,4 +13,11 @@ export {
   isOverrideFont,
 } from "./fonts";
 export type { FontChoice, FontCategory } from "./fonts";
-export type { DashboardTheme, ThemeLayer, ThemeListEntry, ThemeListResponse, ThemePalette } from "./types";
+export type {
+  DashboardTheme,
+  ThemeColorMode,
+  ThemeLayer,
+  ThemeListEntry,
+  ThemeListResponse,
+  ThemePalette,
+} from "./types";

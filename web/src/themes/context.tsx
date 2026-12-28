@@ -3,11 +3,12 @@ import {
   useCallback,
   useContext,
   useEffect,
+  useLayoutEffect,
   useMemo,
   useState,
   type ReactNode,
 } from "react";
-import { BUILTIN_THEMES, defaultTheme } from "./presets";
+import { BUILTIN_THEMES, defaultTheme, resolveThemeForColorMode } from "./presets";
 import {
   FONT_CHOICES,
   THEME_DEFAULT_FONT_ID,
@@ -17,6 +18,7 @@ import {
 import type {
   DashboardTheme,
   ThemeAssets,
+  ThemeColorMode,
   ThemeColorOverrides,
   ThemeComponentStyles,
   ThemeDensity,
@@ -33,6 +35,9 @@ import { api } from "@/lib/api";
 /** LocalStorage key — pre-applied before the React tree mounts to avoid
  *  a visible flash of the default palette on theme-overridden installs. */
 const STORAGE_KEY = "hermes-dashboard-theme";
+
+/** LocalStorage key for global Day ("light") / Night ("dark") mode. */
+const COLOR_MODE_STORAGE_KEY = "hermes-dashboard-color-mode";
 
 /** LocalStorage key for the font override (independent of theme). Holds a
  *  font id from the catalog in `fonts.ts`, or the `THEME_DEFAULT_FONT_ID`
@@ -344,9 +349,14 @@ function applyFontOverride(fontId: string | undefined) {
 // Apply a full theme to :root
 // ---------------------------------------------------------------------------
 
-function applyTheme(theme: DashboardTheme) {
+function applyTheme(theme: DashboardTheme, colorMode: ThemeColorMode) {
   if (typeof document === "undefined") return;
   const root = document.documentElement;
+
+  root.classList.toggle("dark", colorMode === "dark");
+  root.classList.toggle("light", colorMode === "light");
+  root.dataset.themeMode = colorMode;
+  root.style.colorScheme = colorMode;
 
   // Clear any overrides from a previous theme before applying the new set.
   for (const cssVar of ALL_OVERRIDE_VARS) {
@@ -404,6 +414,9 @@ function applyTheme(theme: DashboardTheme) {
   applyFontOverride(_ACTIVE_FONT_OVERRIDE);
 }
 
+const useIsomorphicLayoutEffect =
+  typeof window !== "undefined" ? useLayoutEffect : useEffect;
+
 // ---------------------------------------------------------------------------
 // Provider
 // ---------------------------------------------------------------------------
@@ -420,6 +433,19 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
       window.localStorage.setItem(STORAGE_KEY, migrated);
     }
     return migrated;
+  });
+
+  /** Global Day ("light") vs Night ("dark") mode, independent of theme preset. */
+  const [colorMode, setColorModeState] = useState<ThemeColorMode>(() => {
+    if (typeof window === "undefined") return "dark";
+    const storedMode = window.localStorage.getItem(COLOR_MODE_STORAGE_KEY);
+    if (storedMode === "light" || storedMode === "dark") {
+      return storedMode;
+    }
+    const storedTheme = migrateThemeName(
+      window.localStorage.getItem(STORAGE_KEY) ?? "default",
+    );
+    return storedTheme === "nous-blue" ? "light" : "dark";
   });
 
   /** All selectable themes (shown in the picker). Starts with just the
@@ -448,17 +474,20 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
     return valid;
   });
 
-  const activeTheme =
+  const baseTheme =
     BUILTIN_THEMES[themeName] ?? userThemeDefs[themeName] ?? defaultTheme;
 
+  const activeTheme = useMemo(
+    () => resolveThemeForColorMode(baseTheme, colorMode),
+    [baseTheme, colorMode],
+  );
+
   // Apply the active theme (and re-assert the font override at its tail)
-  // whenever the theme or font override changes. Folding
-  // font into the same effect means clearing the override re-runs applyTheme,
-  // which restores the theme's own font; setting it re-asserts the override.
-  useEffect(() => {
+  // whenever the theme, day/night mode, or font override changes.
+  useIsomorphicLayoutEffect(() => {
     _ACTIVE_FONT_OVERRIDE = fontId;
-    applyTheme(activeTheme);
-  }, [activeTheme, fontId]);
+    applyTheme(activeTheme, colorMode);
+  }, [activeTheme, colorMode, fontId]);
 
   // Load server-side themes (built-ins + user YAMLs) once on mount.
   useEffect(() => {
@@ -557,17 +586,38 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
     api.setFontPref(next).catch(() => {});
   }, []);
 
+  const setColorMode = useCallback((mode: ThemeColorMode) => {
+    setColorModeState(mode);
+    if (typeof window !== "undefined") {
+      window.localStorage.setItem(COLOR_MODE_STORAGE_KEY, mode);
+    }
+  }, []);
+
+  const toggleColorMode = useCallback(() => {
+    setColorModeState((prev) => {
+      const next: ThemeColorMode = prev === "dark" ? "light" : "dark";
+      if (typeof window !== "undefined") {
+        window.localStorage.setItem(COLOR_MODE_STORAGE_KEY, next);
+      }
+      return next;
+    });
+  }, []);
+
   const value = useMemo<ThemeContextValue>(
     () => ({
       theme: activeTheme,
       themeName,
       availableThemes,
       setTheme,
+      colorMode,
+      isDark: colorMode === "dark",
+      setColorMode,
+      toggleColorMode,
       fontId,
       fontChoices: FONT_CHOICES,
       setFont,
     }),
-    [themeName, availableThemes, setTheme, activeTheme, fontId, setFont],
+    [themeName, availableThemes, setTheme, activeTheme, colorMode, setColorMode, toggleColorMode, fontId, setFont],
   );
 
   return <ThemeContext.Provider value={value}>{children}</ThemeContext.Provider>;
@@ -586,6 +636,10 @@ const ThemeContext = createContext<ThemeContextValue>({
     description: t.description,
   })),
   setTheme: () => {},
+  colorMode: "dark",
+  isDark: true,
+  setColorMode: () => {},
+  toggleColorMode: () => {},
   fontId: THEME_DEFAULT_FONT_ID,
   fontChoices: FONT_CHOICES,
   setFont: () => {},
@@ -593,9 +647,13 @@ const ThemeContext = createContext<ThemeContextValue>({
 
 interface ThemeContextValue {
   availableThemes: ThemeListEntry[];
+  colorMode: ThemeColorMode;
+  isDark: boolean;
+  setColorMode: (mode: ThemeColorMode) => void;
   setTheme: (name: string) => void;
   theme: DashboardTheme;
   themeName: string;
+  toggleColorMode: () => void;
   /** Active font-override id (`THEME_DEFAULT_FONT_ID` = no override). */
   fontId: string;
   /** Curated font catalog for the picker. */

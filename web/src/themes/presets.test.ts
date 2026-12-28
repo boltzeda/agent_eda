@@ -1,7 +1,12 @@
 import { contrastRatio, THEME_PRESET_PALETTES, type ThemePresetPalette } from "@hermes/shared";
 import { describe, expect, it } from "vitest";
 
-import { BUILTIN_THEMES, webPresetFromShared } from "./presets";
+import {
+  BUILTIN_THEMES,
+  inferThemeColorMode,
+  resolveThemeForColorMode,
+  webPresetFromShared,
+} from "./presets";
 
 // Every preset the dashboard shares with the desktop must render the shared
 // table's palette, not a private copy — that is the whole point of the table.
@@ -41,4 +46,29 @@ describe("dashboard presets derive from the shared palette table", () => {
     expect(contrastRatio(primary, theme.palette.background.hex)).toBeGreaterThanOrEqual(4.5);
     expect(contrastRatio(primaryForeground, primary)).toBeGreaterThanOrEqual(4.5);
   });
+
+  it.each(Object.keys(BUILTIN_THEMES))(
+    "%s: resolves accessible Day (light) and Night (dark) variants",
+    (name) => {
+      const base = BUILTIN_THEMES[name]!;
+      const day = resolveThemeForColorMode(base, "light");
+      const night = resolveThemeForColorMode(base, "dark");
+
+      expect(inferThemeColorMode(day)).toBe("light");
+      expect(inferThemeColorMode(night)).toBe("dark");
+      expect(contrastRatio(day.palette.midground.hex, day.palette.background.hex)).toBeGreaterThanOrEqual(4.5);
+      expect(contrastRatio(night.palette.midground.hex, night.palette.background.hex)).toBeGreaterThanOrEqual(4.5);
+
+      if (day.colorOverrides?.primary && day.colorOverrides?.primaryForeground) {
+        expect(
+          contrastRatio(day.colorOverrides.primaryForeground, day.colorOverrides.primary),
+        ).toBeGreaterThanOrEqual(4.5);
+      }
+      if (night.colorOverrides?.primary && night.colorOverrides?.primaryForeground) {
+        expect(
+          contrastRatio(night.colorOverrides.primaryForeground, night.colorOverrides.primary),
+        ).toBeGreaterThanOrEqual(4.5);
+      }
+    },
+  );
 });
