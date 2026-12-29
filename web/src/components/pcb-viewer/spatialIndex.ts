@@ -4,13 +4,23 @@ import {
   disposeBoundsTree,
   acceleratedRaycast,
 } from 'three-mesh-bvh';
-import type { PCBData, SpatialBBox, Footprint, Pad, Segment, Arc } from './types';
+import type { PCBData, SpatialBBox, Footprint, Pad, Segment, Arc, Via } from './types';
 import { transformLocalPoint } from './pcbGeometry';
 
-if (!(THREE.BufferGeometry.prototype as any).computeBoundsTree) {
-  (THREE.BufferGeometry.prototype as any).computeBoundsTree = computeBoundsTree;
-  (THREE.BufferGeometry.prototype as any).disposeBoundsTree = disposeBoundsTree;
-  (THREE.Mesh.prototype as any).raycast = acceleratedRaycast;
+interface MaybeBVHGeometry {
+  computeBoundsTree?: (options?: { maxLeafTris?: number; strategy?: number }) => unknown;
+  disposeBoundsTree?: () => void;
+}
+
+interface BVHMeshProto {
+  raycast: typeof acceleratedRaycast;
+}
+
+const geomProto = THREE.BufferGeometry.prototype as unknown as MaybeBVHGeometry;
+if (!geomProto.computeBoundsTree) {
+  geomProto.computeBoundsTree = computeBoundsTree as unknown as MaybeBVHGeometry['computeBoundsTree'];
+  geomProto.disposeBoundsTree = disposeBoundsTree as unknown as MaybeBVHGeometry['disposeBoundsTree'];
+  (THREE.Mesh.prototype as unknown as BVHMeshProto).raycast = acceleratedRaycast;
 }
 
 export type IndexedPad = Pad & { globalX: number; globalY: number; footprintRef: string };
@@ -220,7 +230,7 @@ export class SpatialIndex2D {
       }
       if (distSq < closestDistSq) {
         closestDistSq = distSq;
-        closest = item.data;
+        closest = item.data as Segment | Arc;
       }
     }
     return closest;
@@ -269,21 +279,21 @@ export class SpatialIndex2D {
         const dy = y - padData.globalY;
         distSq = dx * dx + dy * dy;
       } else if (item.type === 'via') {
-        const viaData = item.data;
+        const viaData = item.data as Via;
         const dx = x - viaData.x;
         const dy = y - viaData.y;
         distSq = dx * dx + dy * dy;
       } else if (item.type === 'segment') {
-        const seg = item.data;
+        const seg = item.data as Segment;
         distSq = distToSegmentSq(x, y, seg.x1, seg.y1, seg.x2, seg.y2);
       } else if (item.type === 'arc') {
-        const arc = item.data;
+        const arc = item.data as Arc;
         const d1 = (x - arc.startX) ** 2 + (y - arc.startY) ** 2;
         const d2 = (x - arc.midX) ** 2 + (y - arc.midY) ** 2;
         const d3 = (x - arc.endX) ** 2 + (y - arc.endY) ** 2;
         distSq = Math.min(d1, d2, d3);
       } else if (item.type === 'footprint') {
-        const fp = item.data;
+        const fp = item.data as Footprint;
         const dx = x - fp.x;
         const dy = y - fp.y;
         distSq = dx * dx + dy * dy + 1.0;
@@ -316,8 +326,9 @@ function distToSegmentSq(px: number, py: number, x1: number, y1: number, x2: num
 }
 
 export function buildMeshBVH(geometry: THREE.BufferGeometry): THREE.BufferGeometry {
-  if (geometry && (geometry as any).computeBoundsTree) {
-    (geometry as any).computeBoundsTree({
+  const bvhGeom = geometry as unknown as MaybeBVHGeometry;
+  if (geometry && bvhGeom.computeBoundsTree) {
+    bvhGeom.computeBoundsTree({
       maxLeafTris: 10,
       strategy: 0,
     });
@@ -326,7 +337,8 @@ export function buildMeshBVH(geometry: THREE.BufferGeometry): THREE.BufferGeomet
 }
 
 export function disposeMeshBVH(geometry: THREE.BufferGeometry): void {
-  if (geometry && (geometry as any).disposeBoundsTree) {
-    (geometry as any).disposeBoundsTree();
+  const bvhGeom = geometry as unknown as MaybeBVHGeometry;
+  if (geometry && bvhGeom.disposeBoundsTree) {
+    bvhGeom.disposeBoundsTree();
   }
 }

@@ -256,8 +256,8 @@ export async function prefetchFootprintModels(
     : new Map(Object.entries(config.modelAssets || {}));
 
   const envUrl =
-    typeof import.meta !== 'undefined' && (import.meta as any).env?.VITE_KICAD_3DMODEL_URL
-      ? String((import.meta as any).env.VITE_KICAD_3DMODEL_URL)
+    typeof import.meta !== 'undefined' && (import.meta as { env?: Record<string, unknown> }).env?.VITE_KICAD_3DMODEL_URL
+      ? String((import.meta as { env?: Record<string, unknown> }).env?.VITE_KICAD_3DMODEL_URL)
       : undefined;
   const baseUrl = config.libraryBaseUrl || envUrl;
 
@@ -1046,8 +1046,8 @@ export function loadAndValidateFootprintModel(
         searchedPaths: searchedAll,
         validation,
       };
-    } catch (err: any) {
-      lastReason = `Failed to parse 3D model (${foundPath}): ${err?.message || err}`;
+    } catch (err: unknown) {
+      lastReason = `Failed to parse 3D model (${foundPath}): ${err instanceof Error ? err.message : String(err)}`;
     }
   }
 

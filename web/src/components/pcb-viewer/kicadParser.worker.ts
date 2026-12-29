@@ -547,9 +547,9 @@ function parseFootprintNode(
           offsetSource,
         });
       }
-    } catch (err: any) {
+    } catch (err: unknown) {
       diagnostics.warnings.push(
-        `Malformed child (${String(tag)}) in footprint ${reference || footprintName}: ${err?.message || err}`
+        `Malformed child (${String(tag)}) in footprint ${reference || footprintName}: ${err instanceof Error ? err.message : String(err)}`
       );
     }
   }
@@ -1134,10 +1134,10 @@ export function parseKiCadPCBText(content: string): PCBData {
           });
         }
       }
-    } catch (err: any) {
+    } catch (err: unknown) {
       diagnostics.ignoredObjects.push({
         kind: 'malformed',
-        reason: `Malformed ${String(tag)} object: ${err?.message || err}`,
+        reason: `Malformed ${String(tag)} object: ${err instanceof Error ? err.message : String(err)}`,
       });
     }
   }
@@ -1414,7 +1414,7 @@ export function parseKiCadPCBText(content: string): PCBData {
   };
 }
 
-if (typeof self !== 'undefined' && typeof (self as any).postMessage === 'function') {
+if (typeof self !== 'undefined' && typeof (self as unknown as { postMessage?: unknown }).postMessage === 'function') {
   self.onmessage = (e: MessageEvent) => {
     const { id, content } = e.data || {};
     if (!content) return;

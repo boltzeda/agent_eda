@@ -85,6 +85,8 @@ const KICAD_PALETTES = {
   }
 };
 
+type KiCadPalette = typeof KICAD_PALETTES.dark;
+
 export function Viewer2D({
   pcbData,
   visibility,
@@ -699,7 +701,7 @@ function drawKiCadGrid(
   width: number,
   height: number,
   transform: { x: number; y: number; scale: number },
-  colors: any
+  colors: KiCadPalette
 ) {
   const gridSizeMm = transform.scale > 20 ? 1 : transform.scale > 5 ? 2.54 : 10;
   const gridScreen = gridSizeMm * transform.scale;
@@ -738,7 +740,7 @@ function drawKiCadBoard(
   pcb: PCBData,
   toScreen: (wx: number, wy: number) => { x: number; y: number },
   scale: number,
-  colors: any
+  colors: KiCadPalette
 ) {
   const polygons = pcb.polygons;
 
@@ -825,7 +827,7 @@ function drawCourtyards(
   ctx: CanvasRenderingContext2D,
   pcb: PCBData,
   toScreen: (wx: number, wy: number) => { x: number; y: number },
-  colors: any
+  colors: KiCadPalette
 ) {
   ctx.strokeStyle = colors.courtyard;
   ctx.lineWidth = 1;
@@ -912,7 +914,7 @@ function drawCopperTraces(
   targetSide: 'front' | 'back',
   activeNet: number | null,
   scale: number,
-  colors: any
+  colors: KiCadPalette
 ) {
   ctx.lineCap = 'round';
   ctx.lineJoin = 'round';
@@ -968,7 +970,7 @@ function drawVias(
   toScreen: (wx: number, wy: number) => { x: number; y: number },
   activeNet: number | null,
   scale: number,
-  colors: any
+  colors: KiCadPalette
 ) {
   for (const via of pcb.vias) {
     const isHigh = activeNet !== null && via.net === activeNet;
@@ -990,7 +992,7 @@ function drawKiCadPads(
   toScreen: (wx: number, wy: number) => { x: number; y: number },
   activeNet: number | null,
   scale: number,
-  colors: any
+  colors: KiCadPalette
 ) {
   for (const fp of pcb.footprints) {
     for (const pad of fp.pads) {
@@ -1087,7 +1089,7 @@ function drawSilkscreen(
   pcb: PCBData,
   toScreen: (wx: number, wy: number) => { x: number; y: number },
   scale: number,
-  colors: any
+  colors: KiCadPalette
 ) {
   ctx.strokeStyle = colors.silkscreen;
   ctx.fillStyle = colors.silkscreen;
@@ -1228,7 +1230,7 @@ function drawFootprintLabels(
   pcb: PCBData,
   toScreen: (wx: number, wy: number) => { x: number; y: number },
   scale: number,
-  colors: any
+  colors: KiCadPalette
 ) {
   if (scale < 0.8) return;
 
@@ -1293,7 +1295,7 @@ function drawKiCadRatsnest(
   pcb: PCBData,
   toScreen: (wx: number, wy: number) => { x: number; y: number },
   activeNet: number | null,
-  colors: any
+  colors: KiCadPalette
 ) {
   if (!pcb.ratsnest || pcb.ratsnest.length === 0) return;
 
@@ -1316,7 +1318,7 @@ function drawComponentSelection(
   fp: Footprint,
   toScreen: (wx: number, wy: number) => { x: number; y: number },
   scale: number,
-  colors: any
+  colors: KiCadPalette
 ) {
   const rad = (fp.rotation || 0) * (Math.PI / 180);
   const sp = toScreen(fp.x, fp.y);

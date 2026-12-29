@@ -365,7 +365,7 @@ export interface SpatialBBox {
   maxX: number;
   maxY: number;
   type: 'footprint' | 'pad' | 'segment' | 'arc' | 'via' | 'zone';
-  data: any;
+  data: Footprint | Pad | Segment | Arc | Via | ZonePolygon;
   net?: number;
 }
 

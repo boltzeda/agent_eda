@@ -75,8 +75,8 @@ export function Viewer3D({
     setPrefetchedAssets(null);
     if (!pcbData) return;
     const envUrl =
-      typeof import.meta !== 'undefined' && (import.meta as any).env?.VITE_KICAD_3DMODEL_URL
-        ? String((import.meta as any).env.VITE_KICAD_3DMODEL_URL)
+      typeof import.meta !== 'undefined' && (import.meta as { env?: Record<string, unknown> }).env?.VITE_KICAD_3DMODEL_URL
+        ? String((import.meta as { env?: Record<string, unknown> }).env?.VITE_KICAD_3DMODEL_URL)
         : undefined;
     if (!modelSearchConfig?.libraryBaseUrl && !modelSearchConfig?.fetchTextFile && !envUrl) {
       return;
@@ -523,6 +523,7 @@ export function Viewer3D({
       const s2 = new THREE.Mesh(sphereGeom, sphereMat);
       s2.position.copy(v2);
       mGroup.add(s2);
+      
 
       const lineMat = new THREE.LineBasicMaterial({
         color: 0xF43F5E,

@@ -78,7 +78,7 @@ export async function parseKiCadPCBAsync(content: string): Promise<PCBData> {
       try {
         const syncResult = parseKiCadPCBSync(content);
         resolve(syncResult);
-      } catch (err: any) {
+      } catch (err: unknown) {
         reject(err);
       }
     }, 2500);
@@ -102,13 +102,13 @@ export async function parseKiCadPCBAsync(content: string): Promise<PCBData> {
 
     try {
       worker.postMessage({ content, id });
-    } catch (err) {
+    } catch {
       clearTimeout(timeoutTimer);
       pendingRequests.delete(id);
       try {
         const result = parseKiCadPCBSync(content);
         resolve(result);
-      } catch (fallbackErr: any) {
+      } catch (fallbackErr: unknown) {
         reject(fallbackErr);
       }
     }
