@@ -1,13 +1,21 @@
-// ============================================================================
-// Ultra-High-Performance KiCad 2D/3D PCB Engine - Types & Definitions
-// ============================================================================
-
 export type SolderMaskColor = 'green' | 'blue' | 'red' | 'black' | 'white' | 'purple' | 'yellow';
 export type SurfaceFinish = 'enig' | 'hasl' | 'bare' | 'osp' | 'silver';
 export type ViewMode = '2d' | '3d';
 export type ActiveTool = 'select' | 'measure' | 'pan';
 export type CameraPreset = 'top' | 'bottom' | 'iso' | 'front' | 'right';
 export type ThemeMode = 'light' | 'dark';
+
+export interface Point2D {
+  x: number;
+  y: number;
+}
+
+export interface BoundingBox2D {
+  minX: number;
+  maxX: number;
+  minY: number;
+  maxY: number;
+}
 
 export interface Pad {
   name: string;
@@ -45,13 +53,14 @@ export interface FootprintGraphicArc {
   endY: number;
   midX: number;
   midY: number;
+  angle?: number;
   width: number;
   layer: string;
 }
 
 export interface FootprintGraphicCircle {
-  x: number;
-  y: number;
+  cx: number;
+  cy: number;
   radius: number;
   width: number;
   layer: string;
@@ -69,7 +78,7 @@ export interface FootprintGraphicRect {
 }
 
 export interface FootprintGraphicPoly {
-  points: { x: number; y: number }[];
+  points: Point2D[];
   width: number;
   layer: string;
   fill?: boolean;
@@ -92,6 +101,7 @@ export interface Footprint3DModel {
   at: { x: number; y: number; z: number };
   scale: { x: number; y: number; z: number };
   rotate: { x: number; y: number; z: number };
+  offsetSource?: 'offset' | 'at';
 }
 
 export interface Footprint {
@@ -102,7 +112,7 @@ export interface Footprint {
   reference: string;
   value: string;
   footprintName: string;
-  layer: string; // 'F.Cu', 'B.Cu', etc.
+  layer: string;
   pads: Pad[];
   lines: FootprintGraphicLine[];
   arcs: FootprintGraphicArc[];
@@ -113,7 +123,9 @@ export interface Footprint {
   models?: Footprint3DModel[];
   description?: string;
   tags?: string[];
-  bounds?: { minX: number; maxX: number; minY: number; maxY: number };
+  bounds?: BoundingBox2D;
+  courtyardBounds?: BoundingBox2D;
+  fabBounds?: BoundingBox2D;
 }
 
 export interface Segment {
@@ -157,19 +169,47 @@ export interface Via {
   tstamp?: string;
 }
 
+export interface FilledZonePolygon {
+  layer: string;
+  points: Point2D[];
+}
+
 export interface ZonePolygon {
   id?: string;
-  points: { x: number; y: number }[];
+  points: Point2D[];
   layer: string;
+  layers?: string[];
   net?: number;
   netName?: string;
-  filledPoints?: { x: number; y: number }[][];
+  filledPoints?: Point2D[][];
+  filledPolygons?: FilledZonePolygon[];
   hatchStyle?: string;
   minThickness?: number;
 }
 
+export interface BoardGraphic {
+  kind: 'line' | 'arc' | 'circle' | 'rect' | 'poly' | 'text';
+  layer: string;
+  width?: number;
+  x1?: number;
+  y1?: number;
+  x2?: number;
+  y2?: number;
+  midX?: number;
+  midY?: number;
+  cx?: number;
+  cy?: number;
+  radius?: number;
+  points?: Point2D[];
+  fill?: boolean;
+  text?: string;
+  rotation?: number;
+  size?: number;
+  visible?: boolean;
+}
+
 export interface BoardOutlineSegment {
-  type: 'line' | 'arc' | 'circle';
+  type: 'line' | 'arc' | 'circle' | 'rect' | 'poly';
   x1: number;
   y1: number;
   x2: number;
@@ -179,6 +219,7 @@ export interface BoardOutlineSegment {
   cx?: number;
   cy?: number;
   radius?: number;
+  points?: Point2D[];
 }
 
 export interface RatsnestLine {
@@ -198,6 +239,19 @@ export interface NetInfo {
   trackCount?: number;
   traceLength: number;
   color?: string;
+}
+
+export interface IgnoredGeometryEntry {
+  kind: 'segment' | 'arc' | 'via' | 'pad' | 'footprint' | 'zone' | 'outline' | 'malformed';
+  reason: string;
+  coordinates?: Record<string, number>;
+  reference?: string;
+  layer?: string;
+}
+
+export interface ParserDiagnostics {
+  ignoredObjects: IgnoredGeometryEntry[];
+  warnings: string[];
 }
 
 export interface PCBStats {
@@ -230,15 +284,19 @@ export interface PCBData {
   zones: ZonePolygon[];
   boardThickness: number;
   boardOutline: BoardOutlineSegment[];
-  polygons: { x: number; y: number }[][];
-  bounds: { minX: number; maxX: number; minY: number; maxY: number };
+  boardGraphics?: BoardGraphic[];
+  polygons: Point2D[][];
+  cutouts: Point2D[][];
+  bounds: BoundingBox2D;
+  outlineBounds: BoundingBox2D | null;
   layers: string[];
   copperLayers: string[];
   ratsnest: RatsnestLine[];
   nets: Map<number, string>;
-  netInfo?: Map<number, NetInfo>;
   netInfoMap?: Map<number, NetInfo>;
+  netInfo?: Map<number, NetInfo>;
   stats?: PCBStats;
+  diagnostics?: ParserDiagnostics;
 }
 
 export interface VisibilityState {
@@ -301,18 +359,39 @@ export interface InspectionState {
   cameraPreset: CameraPreset;
 }
 
-export interface IndexedPad extends Pad {
-  globalX: number;
-  globalY: number;
-  footprintRef: string;
-}
-
 export interface SpatialBBox {
   minX: number;
   minY: number;
   maxX: number;
   maxY: number;
   type: 'footprint' | 'pad' | 'segment' | 'arc' | 'via' | 'zone';
-  data: Footprint | IndexedPad | Segment | Arc | Via | ZonePolygon;
+  data: any;
   net?: number;
+}
+
+export interface FallbackLogEntry {
+  reference: string;
+  footprintName: string;
+  modelPath: string;
+  reason: string;
+  fallbackDimensions: { width: number; depth: number; height: number };
+}
+
+export interface UnresolvedModelEntry {
+  reference: string;
+  footprintName: string;
+  originalPath: string;
+  searchedPaths: string[];
+  reason: string;
+}
+
+export interface SceneDiagnostics {
+  fallbacks: FallbackLogEntry[];
+  unresolvedModels: UnresolvedModelEntry[];
+  rejectedModels: {
+    reference: string;
+    footprintName: string;
+    modelPath: string;
+    reason: string;
+  }[];
 }

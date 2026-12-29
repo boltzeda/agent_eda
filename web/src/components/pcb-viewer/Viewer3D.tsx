@@ -15,6 +15,7 @@ import type {
   MeasurementResult
 } from './types';
 import { buildPCB3DScene, type BuiltPCBScene } from './geometryBuilders';
+import { prefetchFootprintModels, type ModelSearchConfig } from './modelLoader';
 import { findSnapTarget, calculateMeasurement, createMeasurementLabelTexture } from './measurementUtils';
 import { MeasurementOverlayHUD } from './MeasurementOverlayHUD';
 
@@ -23,6 +24,7 @@ export interface Viewer3DProps {
   visibility: VisibilityState;
   solderMaskColor: SolderMaskColor;
   surfaceFinish: SurfaceFinish;
+  modelSearchConfig?: ModelSearchConfig;
   theme?: ThemeMode;
   cameraPreset?: CameraPreset;
   resetKey?: number;
@@ -41,6 +43,7 @@ export function Viewer3D({
   visibility,
   solderMaskColor,
   surfaceFinish,
+  modelSearchConfig,
   theme = 'dark',
   cameraPreset = 'iso',
   resetKey,
@@ -65,7 +68,33 @@ export function Viewer3D({
   const [measureCurrent, setMeasureCurrent] = useState<MeasurementPoint | null>(null);
   const [measureResult, setMeasureResult] = useState<MeasurementResult | null>(null);
   const [hoveredSnap, setHoveredSnap] = useState<string | null>(null);
+  const [prefetchedAssets, setPrefetchedAssets] = useState<Map<string, string> | null>(null);
   const measureGroupRef = useRef<THREE.Group | null>(null);
+
+  useEffect(() => {
+    setPrefetchedAssets(null);
+    if (!pcbData) return;
+    const envUrl =
+      typeof import.meta !== 'undefined' && (import.meta as any).env?.VITE_KICAD_3DMODEL_URL
+        ? String((import.meta as any).env.VITE_KICAD_3DMODEL_URL)
+        : undefined;
+    if (!modelSearchConfig?.libraryBaseUrl && !modelSearchConfig?.fetchTextFile && !envUrl) {
+      return;
+    }
+
+    const controller = new AbortController();
+    prefetchFootprintModels(pcbData.footprints, modelSearchConfig || {}, controller.signal)
+      .then((res) => {
+        if (!controller.signal.aborted && res.loadedCount > 0) {
+          setPrefetchedAssets(res.assets);
+        }
+      })
+      .catch(() => {
+        // Fallback procedural models remain active
+      });
+
+    return () => controller.abort();
+  }, [pcbData, modelSearchConfig]);
 
   const focusOnTarget = useCallback((targetX: number, targetY: number, targetZ = 0, distance = 35) => {
     if (!cameraRef.current || !controlsRef.current || !pcbData) return;
@@ -305,15 +334,15 @@ export function Viewer3D({
     hemiLight.position.set(0, 0, 120);
     scene.add(hemiLight);
 
-    const keyLight = new THREE.DirectionalLight(0xFFFFFF, isLight ? 1.05 : 0.90);
+    const keyLight = new THREE.DirectionalLight(0xFFFFFF, isLight ? 1.15 : 0.98);
     keyLight.position.set(80, -80, 130);
     scene.add(keyLight);
 
-    const fillLight = new THREE.DirectionalLight(0xF8FAFC, isLight ? 0.70 : 0.55);
+    const fillLight = new THREE.DirectionalLight(0xF8FAFC, isLight ? 0.72 : 0.55);
     fillLight.position.set(-80, 80, 70);
     scene.add(fillLight);
 
-    const rimLight = new THREE.DirectionalLight(0xFFFFFF, isLight ? 0.60 : 0.45);
+    const rimLight = new THREE.DirectionalLight(0xFFFFFF, isLight ? 0.68 : 0.50);
     rimLight.position.set(0, 120, 80);
     scene.add(rimLight);
 
@@ -321,16 +350,30 @@ export function Viewer3D({
     bottomLight.position.set(0, 0, -120);
     scene.add(bottomLight);
 
-    // 6. Build Batched 3D PCB Geometry
+    const effectiveModelConfig: ModelSearchConfig | undefined = prefetchedAssets
+      ? { ...(modelSearchConfig || {}), modelAssets: prefetchedAssets }
+      : modelSearchConfig;
+
     const builtScene = buildPCB3DScene(pcbData, {
       solderMaskColor,
-      surfaceFinish
+      surfaceFinish,
+      modelSearchConfig: effectiveModelConfig
     });
     builtSceneRef.current = builtScene;
     scene.add(builtScene.rootGroup);
 
-    // Initial layer visibility
     builtScene.layers.board.visible = visibility.board;
+    if (builtScene.layers.board.children[0] instanceof THREE.Mesh) {
+      const boardMesh = builtScene.layers.board.children[0] as THREE.Mesh;
+      if (Array.isArray(boardMesh.material) && boardMesh.material.length >= 2) {
+        const maskMat = boardMesh.material[0];
+        const fr4Mat = boardMesh.material[1];
+        if (!visibility.solderMask) {
+          boardMesh.userData.origMaskMat = maskMat;
+          boardMesh.material = [fr4Mat, fr4Mat];
+        }
+      }
+    }
     builtScene.layers.components.visible = visibility.components;
     builtScene.layers.pads.visible = visibility.pads;
     builtScene.layers.topCopper.visible = visibility.topCopper && visibility.traces;
@@ -339,6 +382,11 @@ export function Viewer3D({
     builtScene.layers.vias.visible = visibility.vias;
     builtScene.layers.silkscreen.visible = visibility.silkscreen;
     builtScene.layers.copperZones.visible = visibility.copperZones;
+    builtScene.layers.copperZones.children.forEach((child) => {
+      const side = child.userData?.copperSide;
+      if (side === 'front') child.visible = Boolean(visibility.topCopper);
+      else if (side === 'back') child.visible = Boolean(visibility.bottomCopper);
+    });
     builtScene.layers.ratsnest.visible = visibility.ratsnest;
     builtScene.layers.labels.visible = visibility.labels;
 
@@ -394,13 +442,28 @@ export function Viewer3D({
         container.removeChild(renderer.domElement);
       }
     };
-  }, [pcbData, solderMaskColor, surfaceFinish, theme, applyCameraPreset]);
+  }, [pcbData, solderMaskColor, surfaceFinish, modelSearchConfig, prefetchedAssets, theme, applyCameraPreset]);
 
   useEffect(() => {
     const builtScene = builtSceneRef.current;
     if (!builtScene) return;
 
-    if (builtScene.layers.board) builtScene.layers.board.visible = Boolean(visibility.board);
+    if (builtScene.layers.board) {
+      builtScene.layers.board.visible = Boolean(visibility.board);
+      const boardMesh = builtScene.layers.board.children[0];
+      if (boardMesh instanceof THREE.Mesh) {
+        const origMask = boardMesh.userData.origMaskMat;
+        if (Array.isArray(boardMesh.material) && boardMesh.material.length >= 2) {
+          const fr4Mat = boardMesh.material[1];
+          if (!visibility.solderMask) {
+            if (!origMask) boardMesh.userData.origMaskMat = boardMesh.material[0];
+            boardMesh.material = [fr4Mat, fr4Mat];
+          } else if (origMask) {
+            boardMesh.material = [origMask, fr4Mat];
+          }
+        }
+      }
+    }
     if (builtScene.layers.components) builtScene.layers.components.visible = Boolean(visibility.components);
     if (builtScene.layers.pads) builtScene.layers.pads.visible = Boolean(visibility.pads);
     if (builtScene.layers.topCopper) builtScene.layers.topCopper.visible = Boolean(visibility.topCopper && visibility.traces);
@@ -408,12 +471,18 @@ export function Viewer3D({
     if (builtScene.layers.innerCopper) builtScene.layers.innerCopper.visible = Boolean(visibility.innerCopper && visibility.traces);
     if (builtScene.layers.vias) builtScene.layers.vias.visible = Boolean(visibility.vias);
     if (builtScene.layers.silkscreen) builtScene.layers.silkscreen.visible = Boolean(visibility.silkscreen);
-    if (builtScene.layers.copperZones) builtScene.layers.copperZones.visible = Boolean(visibility.copperZones);
+    if (builtScene.layers.copperZones) {
+      builtScene.layers.copperZones.visible = Boolean(visibility.copperZones);
+      builtScene.layers.copperZones.children.forEach((child) => {
+        const side = child.userData?.copperSide;
+        if (side === 'front') child.visible = Boolean(visibility.topCopper);
+        else if (side === 'back') child.visible = Boolean(visibility.bottomCopper);
+      });
+    }
     if (builtScene.layers.ratsnest) builtScene.layers.ratsnest.visible = Boolean(visibility.ratsnest);
     if (builtScene.layers.labels) builtScene.layers.labels.visible = Boolean(visibility.labels);
   }, [visibility]);
 
-  // 3D Measurement Visuals in Scene
   useEffect(() => {
     const scene = sceneRef.current;
     if (!scene) return;
@@ -465,7 +534,6 @@ export function Viewer3D({
       const line = new THREE.Line(lineGeom, lineMat);
       mGroup.add(line);
 
-      // Orthogonal Guide Rails (ΔX & ΔY)
       const corner = new THREE.Vector3(v2.x, v1.y, (v1.z + v2.z) / 2);
       const guideMat = new THREE.LineDashedMaterial({
         color: 0x38BDF8,
@@ -480,7 +548,6 @@ export function Viewer3D({
       guideLine.computeLineDistances();
       mGroup.add(guideLine);
 
-      // Floating 3D Badge
       if (dist > 0.1) {
         const mid = new THREE.Vector3().addVectors(v1, v2).multiplyScalar(0.5);
         mid.z += 0.8;
@@ -498,7 +565,6 @@ export function Viewer3D({
     }
   }, [measureStart, measureCurrent, measureResult, isLight]);
 
-  // Keyboard shortcut listener (ESC to clear measurement, M to toggle)
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
       if (e.key === 'Escape') {
@@ -625,7 +691,7 @@ export function Viewer3D({
       onPointerMove={handlePointerMove}
       onClick={handleClick}
     >
-      {/* 3D Measurement Overlay HUD */}
+
       {measureResult && (
         <MeasurementOverlayHUD
           result={measureResult}
@@ -635,7 +701,6 @@ export function Viewer3D({
         />
       )}
 
-      {/* Snap Target Floating Indicator Badge */}
       {activeTool === 'measure' && hoveredSnap && !measureResult && (
         <div
           className={`absolute bottom-4 left-1/2 -translate-x-1/2 px-3 py-1.5 rounded-full border shadow-xl z-20 flex items-center gap-1.5 text-xs font-mono font-bold backdrop-blur-md transition-all ${
@@ -649,7 +714,6 @@ export function Viewer3D({
         </div>
       )}
 
-      {/* Floating View Controls (Mobile Zoom + Reset View) */}
       <div className="absolute bottom-4 right-4 z-20 flex items-center gap-1.5 sm:gap-2">
         <div className={`flex sm:hidden items-center gap-0.5 p-0.5 rounded-xl border shadow-md backdrop-blur-md ${
           isLight ? 'bg-white/95 border-slate-200 shadow-slate-200' : 'bg-slate-900/90 border-slate-800 shadow-black/40'

@@ -30,8 +30,8 @@ export const PALETTE_3D = {
     roughness: 0.60
   },
   components: {
-    icEpoxy: 0x27272A,
-    icPin: 0xD1D5DB,
+    icEpoxy: 0x1F2126,
+    icPin: 0xD4D4D8,
     ceramicTan: 0xBA9875,
     ceramicBrown: 0x8D5B4C,
     tantalumOrange: 0xEA580C,
@@ -78,13 +78,13 @@ export class MaterialCache {
     if (this.cache.has(key)) return this.cache.get(key) as THREE.MeshStandardMaterial;
 
     const traceColors: Record<SolderMaskColor, { color: number; roughness: number; metalness: number }> = {
-      green: { color: 0x34A86A, roughness: 0.22, metalness: 0.55 },
-      white: { color: 0xE8E4DC, roughness: 0.25, metalness: 0.40 },
-      black: { color: 0x38383D, roughness: 0.35, metalness: 0.35 },
-      blue: { color: 0x3B82F6, roughness: 0.22, metalness: 0.50 },
-      red: { color: 0xEF4444, roughness: 0.22, metalness: 0.50 },
-      purple: { color: 0x8B5CF6, roughness: 0.22, metalness: 0.50 },
-      yellow: { color: 0xF59E0B, roughness: 0.22, metalness: 0.50 }
+      green: { color: 0x34A86A, roughness: 0.20, metalness: 0.56 },
+      white: { color: 0xE8E4DC, roughness: 0.24, metalness: 0.42 },
+      black: { color: 0x38383D, roughness: 0.32, metalness: 0.38 },
+      blue: { color: 0x3B82F6, roughness: 0.20, metalness: 0.52 },
+      red: { color: 0xEF4444, roughness: 0.20, metalness: 0.52 },
+      purple: { color: 0x8B5CF6, roughness: 0.20, metalness: 0.52 },
+      yellow: { color: 0xF59E0B, roughness: 0.20, metalness: 0.52 }
     };
 
     const conf = traceColors[solderMaskColor] || traceColors.green;

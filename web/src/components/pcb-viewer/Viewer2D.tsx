@@ -1,8 +1,3 @@
-// ============================================================================
-// Authentic KiCad 8 PCB Editor 2D Inspection Engine (Pixel-Perfect 1:1 Parity)
-// Features: Dynamic DevicePixelRatio, RoundRect Pads, Arcs/Polys, Grid, Inspection
-// ============================================================================
-
 import React, { useRef, useEffect, useState, useCallback, type JSX } from 'react';
 import type {
   PCBData,
@@ -16,6 +11,7 @@ import type {
 import { SpatialIndex2D } from './spatialIndex';
 import { findSnapTarget, calculateMeasurement } from './measurementUtils';
 import { MeasurementOverlayHUD } from './MeasurementOverlayHUD';
+import { classifyCopperLayer, classifySilkscreenLayer, tessellateArc, transformLocalPoint } from './pcbGeometry';
 
 export interface Viewer2DProps {
   pcbData: PCBData;
@@ -32,7 +28,6 @@ export interface Viewer2DProps {
   onMeasureComplete?: (result: MeasurementResult | null) => void;
 }
 
-// KiCad 8 Native Color Theme Standards
 const KICAD_PALETTES = {
   dark: {
     bg: '#14171E',
@@ -90,8 +85,6 @@ const KICAD_PALETTES = {
   }
 };
 
-type ViewerPalette = typeof KICAD_PALETTES.dark;
-
 export function Viewer2D({
   pcbData,
   visibility,
@@ -120,7 +113,6 @@ export function Viewer2D({
 
   const colors = KICAD_PALETTES[theme] || KICAD_PALETTES.dark;
 
-  // World to Screen coordinate mapper
   const toScreen = useCallback(
     (wx: number, wy: number) => ({
       x: wx * transform.scale + transform.x,
@@ -129,7 +121,6 @@ export function Viewer2D({
     [transform]
   );
 
-  // Screen to World coordinate mapper
   const screenToWorld = useCallback(
     (sx: number, sy: number) => ({
       x: (sx - transform.x) / transform.scale,
@@ -138,7 +129,6 @@ export function Viewer2D({
     [transform]
   );
 
-  // Auto-fit board into container with pleasant margin
   const fitBoard = useCallback(() => {
     if (!containerRef.current || !pcbData) return;
     const cw = containerRef.current.clientWidth || 800;
@@ -162,7 +152,6 @@ export function Viewer2D({
     }
   }, [pcbData]);
 
-  // Initial fit and ResizeObserver
   useEffect(() => {
     fitBoard();
     const container = containerRef.current;
@@ -178,7 +167,6 @@ export function Viewer2D({
     return () => resizeObserver.disconnect();
   }, [fitBoard]);
 
-  // High-Performance 60FPS Continuous Canvas Render Loop
   useEffect(() => {
     let animationFrameId: number;
 
@@ -216,69 +204,55 @@ export function Viewer2D({
       ctx.imageSmoothingEnabled = true;
       ctx.imageSmoothingQuality = 'high';
 
-      // 1. Clear Canvas Background
       ctx.fillStyle = colors.bg;
       ctx.fillRect(0, 0, cw, ch);
 
-      // 2. Draw KiCad CAD Grid & Origin Crosshair
       drawKiCadGrid(ctx, cw, ch, transform, colors);
 
       const activeNet = hoveredNet !== null ? hoveredNet : selectedNet;
 
-      // 3. Board Body & Edge.Cuts Yellow Outline
       if (visibility.board) {
         drawKiCadBoard(ctx, pcbData, toScreen, transform.scale, colors);
       }
 
-      // 4. Copper Pour Zones
       if (visibility.copperZones) {
-        drawCopperZones(ctx, pcbData, toScreen, activeNet, colors);
+        drawCopperZones(ctx, pcbData, toScreen, activeNet, visibility);
       }
 
-      // 5. Bottom Copper Traces (B.Cu - Blue)
       if (visibility.bottomCopper || visibility.traces) {
-        drawCopperTraces(ctx, pcbData, toScreen, 'B.Cu', activeNet, colors);
+        drawCopperTraces(ctx, pcbData, toScreen, 'back', activeNet, transform.scale, colors);
       }
 
-      // 6. Top Copper Traces (F.Cu - Red)
       if (visibility.topCopper || visibility.traces) {
-        drawCopperTraces(ctx, pcbData, toScreen, 'F.Cu', activeNet, colors);
+        drawCopperTraces(ctx, pcbData, toScreen, 'front', activeNet, transform.scale, colors);
       }
 
-      // 7. Vias
       if (visibility.vias) {
         drawVias(ctx, pcbData, toScreen, activeNet, transform.scale, colors);
       }
 
-      // 8. Pads (SMD & Through-Hole)
       if (visibility.pads) {
         drawKiCadPads(ctx, pcbData, toScreen, activeNet, transform.scale, colors);
       }
 
-      // 9. Silkscreen Graphics (Lines, Circles, Arcs, Polygons)
       if (visibility.silkscreen) {
         drawSilkscreen(ctx, pcbData, toScreen, transform.scale, colors);
       }
 
-      // 10. Courtyards
       drawCourtyards(ctx, pcbData, toScreen, colors);
 
-      // 11. Reference Designator Text Labels
       if (visibility.labels) {
         drawFootprintLabels(ctx, pcbData, toScreen, transform.scale, colors);
       }
 
-      // 12. Ratsnest Airwires
       if (visibility.ratsnest && pcbData.ratsnest) {
         drawKiCadRatsnest(ctx, pcbData, toScreen, activeNet, colors);
       }
 
-      // 13. Selected Component Highlight Bounding Box
       if (selectedComponent) {
         drawComponentSelection(ctx, selectedComponent, toScreen, transform.scale, colors);
       }
 
-      // 14. Active Measurement Ruler
       if (measureStart && measureCurrent) {
         drawRuler(ctx, measureStart, measureCurrent, toScreen);
       }
@@ -304,7 +278,6 @@ export function Viewer2D({
 
   const [hoveredSnap, setHoveredSnap] = useState<string | null>(null);
 
-  // Keyboard shortcut listener (ESC to clear measurement)
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
       if (e.key === 'Escape') {
@@ -344,7 +317,6 @@ export function Viewer2D({
     };
   };
 
-  // Mouse Handlers for Pan, Zoom, Selection, and Measurement
   const handleMouseDown = (e: React.MouseEvent) => {
     if (e.button === 1 || (e.button === 0 && activeTool !== 'measure')) {
       setIsDragging(true);
@@ -385,7 +357,6 @@ export function Viewer2D({
       setHoveredSnap(null);
     }
 
-    // Interactive Hover Hit Testing via 2D Spatial Index
     if (spatialIndex && activeTool === 'select') {
       const radius = 6 / transform.scale;
       const hitPad = spatialIndex.queryPads(wp.x, wp.y, radius);
@@ -471,7 +442,6 @@ export function Viewer2D({
     }
   };
 
-  // Exponential Smooth Cursor-Centered Zoom
   const handleWheel = (e: React.WheelEvent) => {
     e.preventDefault();
     const rect = canvasRef.current?.getBoundingClientRect();
@@ -489,7 +459,6 @@ export function Viewer2D({
     }));
   };
 
-  // Touch Gesture Tracking for Mobile Pinch-to-Zoom & Pan
   const touchStateRef = useRef<{
     lastX: number;
     lastY: number;
@@ -634,7 +603,6 @@ export function Viewer2D({
     >
       <canvas ref={canvasRef} className="block w-full h-full" />
 
-      {/* KiCad CAD Coordinate Status Bar */}
       <div
         className={`hidden sm:flex absolute bottom-3 left-3 px-3.5 py-1.5 rounded-xl border text-xs font-mono shadow-md items-center gap-3 pointer-events-none backdrop-blur-md ${
           isLight
@@ -662,7 +630,6 @@ export function Viewer2D({
         )}
       </div>
 
-      {/* Mobile Floating Zoom & Fit Controls */}
       <div className="sm:hidden absolute bottom-3 right-3 z-20 flex items-center gap-1 bg-white/95 dark:bg-slate-900/95 border border-slate-200 dark:border-slate-800 rounded-2xl p-1 shadow-xl backdrop-blur-md">
         <button
           onClick={(e) => {
@@ -702,7 +669,6 @@ export function Viewer2D({
         </button>
       </div>
 
-      {/* 2D Measurement Overlay HUD */}
       {measureResult && (
         <MeasurementOverlayHUD
           result={measureResult}
@@ -712,7 +678,6 @@ export function Viewer2D({
         />
       )}
 
-      {/* Snap Target Floating Indicator Badge */}
       {activeTool === 'measure' && hoveredSnap && !measureResult && (
         <div
           className={`absolute bottom-4 left-1/2 -translate-x-1/2 px-3 py-1.5 rounded-full border shadow-xl z-20 flex items-center gap-1.5 text-xs font-mono font-bold backdrop-blur-md transition-all ${
@@ -729,16 +694,12 @@ export function Viewer2D({
   );
 }
 
-// ============================================================================
-// CANVAS DRAWING HELPERS (1:1 KICAD NATIVE IMPLEMENTATION)
-// ============================================================================
-
 function drawKiCadGrid(
   ctx: CanvasRenderingContext2D,
   width: number,
   height: number,
   transform: { x: number; y: number; scale: number },
-  colors: ViewerPalette
+  colors: any
 ) {
   const gridSizeMm = transform.scale > 20 ? 1 : transform.scale > 5 ? 2.54 : 10;
   const gridScreen = gridSizeMm * transform.scale;
@@ -762,7 +723,6 @@ function drawKiCadGrid(
     ctx.stroke();
   }
 
-  // CAD Origin marker
   ctx.strokeStyle = colors.crosshair;
   ctx.lineWidth = 1.5;
   ctx.beginPath();
@@ -778,7 +738,7 @@ function drawKiCadBoard(
   pcb: PCBData,
   toScreen: (wx: number, wy: number) => { x: number; y: number },
   scale: number,
-  colors: ViewerPalette
+  colors: any
 ) {
   const polygons = pcb.polygons;
 
@@ -787,9 +747,9 @@ function drawKiCadBoard(
     ctx.strokeStyle = colors.edgeCuts;
     ctx.lineWidth = Math.max(1.5, 0.25 * scale);
 
+    ctx.beginPath();
     polygons.forEach(poly => {
       if (poly.length < 3) return;
-      ctx.beginPath();
       const p0 = toScreen(poly[0].x, poly[0].y);
       ctx.moveTo(p0.x, p0.y);
       for (let i = 1; i < poly.length; i++) {
@@ -797,9 +757,9 @@ function drawKiCadBoard(
         ctx.lineTo(p.x, p.y);
       }
       ctx.closePath();
-      ctx.fill();
-      ctx.stroke();
     });
+    ctx.fill('evenodd');
+    ctx.stroke();
   } else {
     const { bounds } = pcb;
     const pTopLeft = toScreen(bounds.minX, bounds.minY);
@@ -820,7 +780,6 @@ function drawKiCadBoard(
     ctx.stroke();
   }
 
-  // Draw Edge.Cuts line and arc segments in bright yellow
   if (pcb.boardOutline && pcb.boardOutline.length > 0) {
     ctx.strokeStyle = colors.edgeCuts;
     ctx.lineWidth = Math.max(1.5, 0.25 * scale);
@@ -832,6 +791,31 @@ function drawKiCadBoard(
         ctx.moveTo(p1.x, p1.y);
         ctx.lineTo(p2.x, p2.y);
         ctx.stroke();
+      } else if (seg.type === 'arc') {
+        const pts = tessellateArc(
+          seg.x1,
+          seg.y1,
+          seg.midX ?? (seg.x1 + seg.x2) / 2,
+          seg.midY ?? (seg.y1 + seg.y2) / 2,
+          seg.x2,
+          seg.y2,
+          16
+        );
+        if (pts.length >= 2) {
+          ctx.beginPath();
+          const p0 = toScreen(pts[0].x, pts[0].y);
+          ctx.moveTo(p0.x, p0.y);
+          for (let i = 1; i < pts.length; i++) {
+            const p = toScreen(pts[i].x, pts[i].y);
+            ctx.lineTo(p.x, p.y);
+          }
+          ctx.stroke();
+        }
+      } else if (seg.type === 'circle' && seg.cx !== undefined && seg.cy !== undefined && seg.radius) {
+        const c = toScreen(seg.cx, seg.cy);
+        ctx.beginPath();
+        ctx.arc(c.x, c.y, seg.radius * scale, 0, Math.PI * 2);
+        ctx.stroke();
       }
     }
   }
@@ -841,20 +825,18 @@ function drawCourtyards(
   ctx: CanvasRenderingContext2D,
   pcb: PCBData,
   toScreen: (wx: number, wy: number) => { x: number; y: number },
-  colors: ViewerPalette
+  colors: any
 ) {
   ctx.strokeStyle = colors.courtyard;
   ctx.lineWidth = 1;
 
   for (const fp of pcb.footprints) {
-    const rad = (fp.rotation || 0) * (Math.PI / 180);
-    const cosR = Math.cos(rad);
-    const sinR = Math.sin(rad);
-
     for (const line of fp.lines) {
       if (!line.layer.includes('CrtYd')) continue;
-      const p1 = toScreen(fp.x + line.x1 * cosR - line.y1 * sinR, fp.y + line.x1 * sinR + line.y1 * cosR);
-      const p2 = toScreen(fp.x + line.x2 * cosR - line.y2 * sinR, fp.y + line.x2 * sinR + line.y2 * cosR);
+      const gp1 = transformLocalPoint(fp.x, fp.y, fp.rotation, line.x1, line.y1);
+      const gp2 = transformLocalPoint(fp.x, fp.y, fp.rotation, line.x2, line.y2);
+      const p1 = toScreen(gp1.x, gp1.y);
+      const p2 = toScreen(gp2.x, gp2.y);
       ctx.beginPath();
       ctx.moveTo(p1.x, p1.y);
       ctx.lineTo(p2.x, p2.y);
@@ -863,9 +845,17 @@ function drawCourtyards(
 
     for (const rect of fp.rectangles) {
       if (!rect.layer.includes('CrtYd')) continue;
-      const p1 = toScreen(fp.x + rect.x1 * cosR - rect.y1 * sinR, fp.y + rect.x1 * sinR + rect.y1 * cosR);
-      const p2 = toScreen(fp.x + rect.x2 * cosR - rect.y2 * sinR, fp.y + rect.x2 * sinR + rect.y2 * cosR);
-      ctx.strokeRect(Math.min(p1.x, p2.x), Math.min(p1.y, p2.y), Math.abs(p2.x - p1.x), Math.abs(p2.y - p1.y));
+      const corners = [
+        transformLocalPoint(fp.x, fp.y, fp.rotation, rect.x1, rect.y1),
+        transformLocalPoint(fp.x, fp.y, fp.rotation, rect.x2, rect.y1),
+        transformLocalPoint(fp.x, fp.y, fp.rotation, rect.x2, rect.y2),
+        transformLocalPoint(fp.x, fp.y, fp.rotation, rect.x1, rect.y2),
+      ].map(c => toScreen(c.x, c.y));
+      ctx.beginPath();
+      ctx.moveTo(corners[0].x, corners[0].y);
+      for (let i = 1; i < corners.length; i++) ctx.lineTo(corners[i].x, corners[i].y);
+      ctx.closePath();
+      ctx.stroke();
     }
   }
 }
@@ -875,40 +865,43 @@ function drawCopperZones(
   pcb: PCBData,
   toScreen: (wx: number, wy: number) => { x: number; y: number },
   activeNet: number | null,
-  colors: ViewerPalette
+  visibility: VisibilityState
 ) {
   for (const zone of pcb.zones) {
-    const pts = zone.filledPoints && zone.filledPoints.length > 0
-      ? zone.filledPoints[0]
-      : zone.points;
-    if (!pts || pts.length < 3) continue;
 
-    const isTop = zone.layer.startsWith('F.') || zone.layer.startsWith('Top') || zone.layer === 'F_Cu';
-    const isHigh = activeNet !== null && zone.net === activeNet;
+    const filledList = zone.filledPolygons && zone.filledPolygons.length > 0
+      ? zone.filledPolygons
+      : (zone.filledPoints || []).map(points => ({ layer: zone.layer, points }));
 
-    ctx.fillStyle = isHigh
-      ? 'rgba(0, 240, 255, 0.45)'
-      : isTop
-        ? 'rgba(217, 48, 37, 0.25)'
-        : 'rgba(37, 99, 235, 0.25)';
+    for (const filled of filledList) {
+      const pts = filled.points;
+      if (!pts || pts.length < 3) continue;
 
-    ctx.beginPath();
-    const p0 = toScreen(pts[0].x, pts[0].y);
-    ctx.moveTo(p0.x, p0.y);
-    for (let i = 1; i < pts.length; i++) {
-      const p = toScreen(pts[i].x, pts[i].y);
-      ctx.lineTo(p.x, p.y);
+      const side = classifyCopperLayer(filled.layer || zone.layer);
+      if (side === 'front' && !visibility.topCopper) continue;
+      if (side === 'back' && !visibility.bottomCopper) continue;
+      if (side === 'inner') continue;
+      if (side === 'other') continue;
+
+      const isTop = side === 'front';
+      const isHigh = activeNet !== null && zone.net === activeNet;
+
+      ctx.fillStyle = isHigh
+        ? 'rgba(0, 240, 255, 0.45)'
+        : isTop
+          ? 'rgba(217, 48, 37, 0.25)'
+          : 'rgba(37, 99, 235, 0.25)';
+
+      ctx.beginPath();
+      const p0 = toScreen(pts[0].x, pts[0].y);
+      ctx.moveTo(p0.x, p0.y);
+      for (let i = 1; i < pts.length; i++) {
+        const p = toScreen(pts[i].x, pts[i].y);
+        ctx.lineTo(p.x, p.y);
+      }
+      ctx.closePath();
+      ctx.fill();
     }
-    ctx.closePath();
-    ctx.fill();
-
-    ctx.strokeStyle = isHigh
-      ? colors.highlight
-      : isTop
-        ? colors.topCopper
-        : colors.bottomCopper;
-    ctx.lineWidth = 1;
-    ctx.stroke();
   }
 }
 
@@ -916,24 +909,23 @@ function drawCopperTraces(
   ctx: CanvasRenderingContext2D,
   pcb: PCBData,
   toScreen: (wx: number, wy: number) => { x: number; y: number },
-  layerPrefix: string,
+  targetSide: 'front' | 'back',
   activeNet: number | null,
-  colors: ViewerPalette
+  scale: number,
+  colors: any
 ) {
   ctx.lineCap = 'round';
   ctx.lineJoin = 'round';
 
-  const isTop = layerPrefix.startsWith('F');
+  const isTop = targetSide === 'front';
 
-  // Segments
   for (const seg of pcb.segments) {
-    if (!seg.layer.startsWith(layerPrefix) && !seg.layer.includes(layerPrefix)) continue;
+    if (classifyCopperLayer(seg.layer) !== targetSide) continue;
     const isHigh = activeNet !== null && seg.net === activeNet;
     const p1 = toScreen(seg.x1, seg.y1);
     const p2 = toScreen(seg.x2, seg.y2);
 
-    const trackWidth = Math.max(1, (seg.width || 0.25) * Math.hypot(p2.x - p1.x, p2.y - p1.y) / Math.max(0.001, Math.hypot(seg.x2 - seg.x1, seg.y2 - seg.y1)));
-    ctx.lineWidth = trackWidth;
+    ctx.lineWidth = Math.max(1, (seg.width || 0.25) * scale);
     ctx.strokeStyle = isHigh
       ? colors.highlight
       : isTop
@@ -946,17 +938,17 @@ function drawCopperTraces(
     ctx.stroke();
   }
 
-  // Arcs
   for (const arc of pcb.arcs) {
-    if (!arc.layer.startsWith(layerPrefix) && !arc.layer.includes(layerPrefix)) continue;
+    if (classifyCopperLayer(arc.layer) !== targetSide) continue;
     const isHigh = activeNet !== null && arc.net === activeNet;
+    ctx.lineWidth = Math.max(1, (arc.width || 0.25) * scale);
     ctx.strokeStyle = isHigh
       ? colors.highlight
       : isTop
         ? colors.topCopper
         : colors.bottomCopper;
 
-    const pts = sampleArcPoints(arc.startX, arc.startY, arc.midX, arc.midY, arc.endX, arc.endY, 14);
+    const pts = tessellateArc(arc.startX, arc.startY, arc.midX, arc.midY, arc.endX, arc.endY, 16);
     if (pts.length < 2) continue;
 
     ctx.beginPath();
@@ -976,25 +968,19 @@ function drawVias(
   toScreen: (wx: number, wy: number) => { x: number; y: number },
   activeNet: number | null,
   scale: number,
-  colors: ViewerPalette
+  colors: any
 ) {
   for (const via of pcb.vias) {
     const isHigh = activeNet !== null && via.net === activeNet;
     const sp = toScreen(via.x, via.y);
-    const rOuter = ((via.size || 0.8) / 2) * scale;
-    const rDrill = ((via.drill || 0.4) / 2) * scale;
+    const rOuter = Math.max(1.5, ((via.size || 0.8) / 2) * scale);
+    const rDrill = Math.min(rOuter * 0.8, Math.max(0.6, ((via.drill || 0.4) / 2) * scale));
 
     ctx.fillStyle = isHigh ? colors.highlight : colors.viaOuter;
     ctx.beginPath();
-    ctx.arc(sp.x, sp.y, Math.max(1.5, rOuter), 0, Math.PI * 2);
-    ctx.fill();
-
-    if (rDrill > 0.8) {
-      ctx.fillStyle = colors.viaDrill;
-      ctx.beginPath();
-      ctx.arc(sp.x, sp.y, rDrill, 0, Math.PI * 2);
-      ctx.fill();
-    }
+    ctx.arc(sp.x, sp.y, rOuter, 0, Math.PI * 2, false);
+    ctx.arc(sp.x, sp.y, rDrill, 0, Math.PI * 2, true);
+    ctx.fill('evenodd');
   }
 }
 
@@ -1004,28 +990,24 @@ function drawKiCadPads(
   toScreen: (wx: number, wy: number) => { x: number; y: number },
   activeNet: number | null,
   scale: number,
-  colors: ViewerPalette
+  colors: any
 ) {
   for (const fp of pcb.footprints) {
-    const rad = (fp.rotation || 0) * (Math.PI / 180);
-    const cosR = Math.cos(rad);
-    const sinR = Math.sin(rad);
-
     for (const pad of fp.pads) {
-      const gx = fp.x + pad.x * cosR - pad.y * sinR;
-      const gy = fp.y + pad.x * sinR + pad.y * cosR;
-      const sp = toScreen(gx, gy);
+      const gp = transformLocalPoint(fp.x, fp.y, fp.rotation, pad.x, pad.y);
+      const sp = toScreen(gp.x, gp.y);
 
       const isHigh = activeNet !== null && pad.net === activeNet;
-      const totalRot = ((fp.rotation || 0) + (pad.rotation || 0)) * (Math.PI / 180);
+
+      const absRot = -((pad.rotation || 0) * Math.PI) / 180;
       const w = (pad.width || 1) * scale;
       const h = (pad.height || 1) * scale;
-      const isTop = pad.layers.some(l => l.startsWith('F.') || l.startsWith('Top') || l.startsWith('*.'));
+      const isTop = pad.layers.some(l => classifyCopperLayer(l) === 'front' || l === '*.Cu');
       const isTH = pad.type === 'thru_hole' || pad.type === 'np_thru_hole';
 
       ctx.save();
       ctx.translate(sp.x, sp.y);
-      ctx.rotate(totalRot);
+      ctx.rotate(absRot);
 
       ctx.fillStyle = isHigh
         ? colors.highlight
@@ -1038,6 +1020,15 @@ function drawKiCadPads(
       if (pad.shape === 'circle') {
         ctx.beginPath();
         ctx.arc(0, 0, Math.max(1.5, w / 2), 0, Math.PI * 2);
+        ctx.fill();
+      } else if (pad.shape === 'oval') {
+        const r = Math.min(w, h) / 2;
+        ctx.beginPath();
+        if (typeof ctx.roundRect === 'function') {
+          ctx.roundRect(-w / 2, -h / 2, w, h, r);
+        } else {
+          ctx.rect(-w / 2, -h / 2, w, h);
+        }
         ctx.fill();
       } else if (pad.shape === 'roundrect') {
         const rr = pad.roundrectRatio || 0.25;
@@ -1053,14 +1044,12 @@ function drawKiCadPads(
         ctx.fillRect(-w / 2, -h / 2, w, h);
       }
 
-      // Pin 1 chamfer/indicator marker
       if (pad.name === '1') {
         ctx.strokeStyle = '#FFFFFF';
         ctx.lineWidth = Math.max(1, 0.15 * scale);
         ctx.strokeRect(-w / 2, -h / 2, w, h);
       }
 
-      // Through-Hole Center Drill Cavity
       if (pad.drill && pad.drill > 0) {
         const dr = (pad.drill / 2) * scale;
         if (dr > 0.8) {
@@ -1071,7 +1060,6 @@ function drawKiCadPads(
         }
       }
 
-      // Pin Number & Net Name inside pad
       if (scale > 4.5 && pad.name) {
         ctx.fillStyle = '#FFFFFF';
         const fontSize = Math.max(8, Math.min(13, Math.min(w, h) * 0.45));
@@ -1099,54 +1087,138 @@ function drawSilkscreen(
   pcb: PCBData,
   toScreen: (wx: number, wy: number) => { x: number; y: number },
   scale: number,
-  colors: ViewerPalette
+  colors: any
 ) {
   ctx.strokeStyle = colors.silkscreen;
   ctx.fillStyle = colors.silkscreen;
   ctx.lineWidth = Math.max(1, 0.15 * scale);
 
   for (const fp of pcb.footprints) {
-    const rad = (fp.rotation || 0) * (Math.PI / 180);
-    const cosR = Math.cos(rad);
-    const sinR = Math.sin(rad);
-
     for (const line of fp.lines) {
-      if (!line.layer.includes('Silk') && !line.layer.includes('Fab')) continue;
-      const p1 = toScreen(fp.x + line.x1 * cosR - line.y1 * sinR, fp.y + line.x1 * sinR + line.y1 * cosR);
-      const p2 = toScreen(fp.x + line.x2 * cosR - line.y2 * sinR, fp.y + line.x2 * sinR + line.y2 * cosR);
+      if (!classifySilkscreenLayer(line.layer)) continue;
+      const gp1 = transformLocalPoint(fp.x, fp.y, fp.rotation, line.x1, line.y1);
+      const gp2 = transformLocalPoint(fp.x, fp.y, fp.rotation, line.x2, line.y2);
+      const p1 = toScreen(gp1.x, gp1.y);
+      const p2 = toScreen(gp2.x, gp2.y);
       ctx.beginPath();
       ctx.moveTo(p1.x, p1.y);
       ctx.lineTo(p2.x, p2.y);
       ctx.stroke();
     }
 
+    for (const arc of fp.arcs) {
+      if (!classifySilkscreenLayer(arc.layer)) continue;
+      const gp1 = transformLocalPoint(fp.x, fp.y, fp.rotation, arc.startX, arc.startY);
+      const gpm = transformLocalPoint(fp.x, fp.y, fp.rotation, arc.midX, arc.midY);
+      const gp2 = transformLocalPoint(fp.x, fp.y, fp.rotation, arc.endX, arc.endY);
+      const pts = tessellateArc(gp1.x, gp1.y, gpm.x, gpm.y, gp2.x, gp2.y, 12);
+      if (pts.length >= 2) {
+        ctx.beginPath();
+        const s0 = toScreen(pts[0].x, pts[0].y);
+        ctx.moveTo(s0.x, s0.y);
+        for (let i = 1; i < pts.length; i++) {
+          const s = toScreen(pts[i].x, pts[i].y);
+          ctx.lineTo(s.x, s.y);
+        }
+        ctx.stroke();
+      }
+    }
+
     for (const circle of fp.circles) {
-      if (!circle.layer.includes('Silk') && !circle.layer.includes('Fab')) continue;
-      const cp = toScreen(fp.x + circle.x * cosR - circle.y * sinR, fp.y + circle.x * sinR + circle.y * cosR);
+      if (!classifySilkscreenLayer(circle.layer)) continue;
+      const g = transformLocalPoint(fp.x, fp.y, fp.rotation, circle.cx, circle.cy);
+      const cp = toScreen(g.x, g.y);
       ctx.beginPath();
       ctx.arc(cp.x, cp.y, Math.max(1, (circle.radius || 1) * scale), 0, Math.PI * 2);
       ctx.stroke();
     }
 
     for (const rect of fp.rectangles) {
-      if (!rect.layer.includes('Silk') && !rect.layer.includes('Fab')) continue;
-      const p1 = toScreen(fp.x + rect.x1 * cosR - rect.y1 * sinR, fp.y + rect.x1 * sinR + rect.y1 * cosR);
-      const p2 = toScreen(fp.x + rect.x2 * cosR - rect.y2 * sinR, fp.y + rect.x2 * sinR + rect.y2 * cosR);
-      ctx.strokeRect(Math.min(p1.x, p2.x), Math.min(p1.y, p2.y), Math.abs(p2.x - p1.x), Math.abs(p2.y - p1.y));
+      if (!classifySilkscreenLayer(rect.layer)) continue;
+      const corners = [
+        transformLocalPoint(fp.x, fp.y, fp.rotation, rect.x1, rect.y1),
+        transformLocalPoint(fp.x, fp.y, fp.rotation, rect.x2, rect.y1),
+        transformLocalPoint(fp.x, fp.y, fp.rotation, rect.x2, rect.y2),
+        transformLocalPoint(fp.x, fp.y, fp.rotation, rect.x1, rect.y2),
+      ].map(c => toScreen(c.x, c.y));
+      ctx.beginPath();
+      ctx.moveTo(corners[0].x, corners[0].y);
+      for (let i = 1; i < corners.length; i++) ctx.lineTo(corners[i].x, corners[i].y);
+      ctx.closePath();
+      ctx.stroke();
     }
 
     for (const poly of fp.polygons) {
-      if (!poly.layer.includes('Silk') && !poly.layer.includes('Fab')) continue;
+      if (!classifySilkscreenLayer(poly.layer)) continue;
       if (poly.points.length < 3) continue;
       ctx.beginPath();
-      const p0 = toScreen(fp.x + poly.points[0].x * cosR - poly.points[0].y * sinR, fp.y + poly.points[0].x * sinR + poly.points[0].y * cosR);
+      const g0 = transformLocalPoint(fp.x, fp.y, fp.rotation, poly.points[0].x, poly.points[0].y);
+      const p0 = toScreen(g0.x, g0.y);
       ctx.moveTo(p0.x, p0.y);
       for (let i = 1; i < poly.points.length; i++) {
-        const p = toScreen(fp.x + poly.points[i].x * cosR - poly.points[i].y * sinR, fp.y + poly.points[i].x * sinR + poly.points[i].y * cosR);
+        const g = transformLocalPoint(fp.x, fp.y, fp.rotation, poly.points[i].x, poly.points[i].y);
+        const p = toScreen(g.x, g.y);
         ctx.lineTo(p.x, p.y);
       }
       ctx.closePath();
+      if (poly.fill) ctx.fill();
+      else ctx.stroke();
+    }
+  }
+
+  for (const bg of pcb.boardGraphics || []) {
+    if (!classifySilkscreenLayer(bg.layer)) continue;
+    ctx.lineWidth = Math.max(1, (bg.width || 0.15) * scale);
+    if (bg.kind === 'line' && bg.x1 !== undefined && bg.y1 !== undefined && bg.x2 !== undefined && bg.y2 !== undefined) {
+      const p1 = toScreen(bg.x1, bg.y1);
+      const p2 = toScreen(bg.x2, bg.y2);
+      ctx.beginPath();
+      ctx.moveTo(p1.x, p1.y);
+      ctx.lineTo(p2.x, p2.y);
       ctx.stroke();
+    } else if (bg.kind === 'arc' && bg.x1 !== undefined && bg.y1 !== undefined && bg.x2 !== undefined && bg.y2 !== undefined) {
+      const pts = tessellateArc(bg.x1, bg.y1, bg.midX ?? (bg.x1 + bg.x2) / 2, bg.midY ?? (bg.y1 + bg.y2) / 2, bg.x2, bg.y2, 12);
+      if (pts.length >= 2) {
+        ctx.beginPath();
+        const s0 = toScreen(pts[0].x, pts[0].y);
+        ctx.moveTo(s0.x, s0.y);
+        for (let i = 1; i < pts.length; i++) {
+          const s = toScreen(pts[i].x, pts[i].y);
+          ctx.lineTo(s.x, s.y);
+        }
+        ctx.stroke();
+      }
+    } else if (bg.kind === 'circle' && bg.cx !== undefined && bg.cy !== undefined && bg.radius) {
+      const cp = toScreen(bg.cx, bg.cy);
+      ctx.beginPath();
+      ctx.arc(cp.x, cp.y, Math.max(1, bg.radius * scale), 0, Math.PI * 2);
+      ctx.stroke();
+    } else if (bg.kind === 'rect' && bg.x1 !== undefined && bg.y1 !== undefined && bg.x2 !== undefined && bg.y2 !== undefined) {
+      const p1 = toScreen(bg.x1, bg.y1);
+      const p2 = toScreen(bg.x2, bg.y2);
+      ctx.strokeRect(Math.min(p1.x, p2.x), Math.min(p1.y, p2.y), Math.abs(p2.x - p1.x), Math.abs(p2.y - p1.y));
+    } else if (bg.kind === 'poly' && bg.points && bg.points.length >= 3) {
+      ctx.beginPath();
+      const p0 = toScreen(bg.points[0].x, bg.points[0].y);
+      ctx.moveTo(p0.x, p0.y);
+      for (let i = 1; i < bg.points.length; i++) {
+        const p = toScreen(bg.points[i].x, bg.points[i].y);
+        ctx.lineTo(p.x, p.y);
+      }
+      ctx.closePath();
+      if (bg.fill) ctx.fill();
+      else ctx.stroke();
+    } else if (bg.kind === 'text' && bg.visible !== false && bg.text && bg.x1 !== undefined && bg.y1 !== undefined) {
+      const sp = toScreen(bg.x1, bg.y1);
+      ctx.save();
+      ctx.translate(sp.x, sp.y);
+      ctx.rotate(-((bg.rotation || 0) * Math.PI) / 180);
+      const fs = Math.max(8, (bg.size || 1.2) * scale);
+      ctx.font = `bold ${fs}px "Segoe UI", Roboto, sans-serif`;
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(bg.text, 0, 0);
+      ctx.restore();
     }
   }
 }
@@ -1156,49 +1228,63 @@ function drawFootprintLabels(
   pcb: PCBData,
   toScreen: (wx: number, wy: number) => { x: number; y: number },
   scale: number,
-  colors: ViewerPalette
+  colors: any
 ) {
   if (scale < 0.8) return;
 
   for (const fp of pcb.footprints) {
-    const rad = (fp.rotation || 0) * (Math.PI / 180);
-    const sp = toScreen(fp.x, fp.y);
+    const refTextObj = fp.texts.find(t => t.type === 'reference');
+    const valTextObj = fp.texts.find(t => t.type === 'value');
 
-    ctx.save();
-    ctx.translate(sp.x, sp.y);
-    ctx.rotate(rad);
+    if (fp.reference && !fp.reference.startsWith('REF?') && (!refTextObj || refTextObj.visible)) {
+      const gp = refTextObj
+        ? transformLocalPoint(fp.x, fp.y, fp.rotation, refTextObj.x, refTextObj.y)
+        : { x: fp.x, y: fp.y };
+      const sp = toScreen(gp.x, gp.y);
+      const absRot = -((refTextObj?.rotation ?? fp.rotation ?? 0) * Math.PI) / 180;
 
-    // Reference Designator (e.g. U1, U3, C1, MH1, D2, R1) in Bold Bright Yellow with subtle dark outline
-    if (fp.reference && !fp.reference.startsWith('REF?')) {
+      ctx.save();
+      ctx.translate(sp.x, sp.y);
+      ctx.rotate(absRot);
+
       const refFontSize = Math.max(10, Math.min(22, 1.5 * scale));
       ctx.font = `bold ${refFontSize}px "Segoe UI", Roboto, sans-serif`;
       ctx.textAlign = 'center';
-      ctx.textBaseline = 'bottom';
+      ctx.textBaseline = 'middle';
 
       ctx.strokeStyle = 'rgba(0, 0, 0, 0.7)';
       ctx.lineWidth = 2;
-      ctx.strokeText(fp.reference, 0, -3);
+      ctx.strokeText(fp.reference, 0, 0);
 
       ctx.fillStyle = colors.refText;
-      ctx.fillText(fp.reference, 0, -3);
+      ctx.fillText(fp.reference, 0, 0);
+      ctx.restore();
     }
 
-    // Component Value / Package in Light Grey
-    if (scale > 3.0 && fp.value && fp.value !== fp.reference) {
+    if (scale > 3.0 && fp.value && fp.value !== fp.reference && (!valTextObj || valTextObj.visible)) {
+      const gp = valTextObj
+        ? transformLocalPoint(fp.x, fp.y, fp.rotation, valTextObj.x, valTextObj.y)
+        : { x: fp.x, y: fp.y };
+      const sp = toScreen(gp.x, gp.y);
+      const absRot = -((valTextObj?.rotation ?? fp.rotation ?? 0) * Math.PI) / 180;
+
+      ctx.save();
+      ctx.translate(sp.x, sp.y);
+      ctx.rotate(absRot);
+
       const valFontSize = Math.max(8, Math.min(16, 1.1 * scale));
       ctx.font = `bold ${valFontSize}px "Segoe UI", Roboto, sans-serif`;
       ctx.textAlign = 'center';
-      ctx.textBaseline = 'top';
+      ctx.textBaseline = 'middle';
 
       ctx.strokeStyle = 'rgba(0, 0, 0, 0.7)';
       ctx.lineWidth = 1.5;
-      ctx.strokeText(fp.value, 0, 3);
+      ctx.strokeText(fp.value, 0, 0);
 
       ctx.fillStyle = colors.valText;
-      ctx.fillText(fp.value, 0, 3);
+      ctx.fillText(fp.value, 0, 0);
+      ctx.restore();
     }
-
-    ctx.restore();
   }
 }
 
@@ -1207,7 +1293,7 @@ function drawKiCadRatsnest(
   pcb: PCBData,
   toScreen: (wx: number, wy: number) => { x: number; y: number },
   activeNet: number | null,
-  colors: ViewerPalette
+  colors: any
 ) {
   if (!pcb.ratsnest || pcb.ratsnest.length === 0) return;
 
@@ -1230,7 +1316,7 @@ function drawComponentSelection(
   fp: Footprint,
   toScreen: (wx: number, wy: number) => { x: number; y: number },
   scale: number,
-  colors: ViewerPalette
+  colors: any
 ) {
   const rad = (fp.rotation || 0) * (Math.PI / 180);
   const sp = toScreen(fp.x, fp.y);
@@ -1269,7 +1355,6 @@ function drawRuler(
   const dyScreen = p2.y - p1.y;
   const screenDist = Math.hypot(dxScreen, dyScreen);
 
-  // 1. Orthogonal Guide Rails (ΔX & ΔY)
   const corner = { x: p2.x, y: p1.y };
 
   ctx.strokeStyle = 'rgba(56, 189, 248, 0.7)';
@@ -1282,7 +1367,6 @@ function drawRuler(
   ctx.lineTo(p2.x, p2.y);
   ctx.stroke();
 
-  // Right-Angle Corner Marker
   const sqSize = 8;
   const sx = Math.sign(p1.x - p2.x) || 1;
   const sy = Math.sign(p2.y - p1.y) || 1;
@@ -1293,7 +1377,6 @@ function drawRuler(
   ctx.stroke();
   ctx.setLineDash([]);
 
-  // 2. Primary Direct Dimension Laser Line
   ctx.strokeStyle = '#F43F5E';
   ctx.lineWidth = 2.5;
   ctx.beginPath();
@@ -1301,7 +1384,6 @@ function drawRuler(
   ctx.lineTo(p2.x, p2.y);
   ctx.stroke();
 
-  // Dimension End Ticks (CAD extension marks)
   const angle = Math.atan2(dyScreen, dxScreen);
   const perp = angle + Math.PI / 2;
   const tickLen = 7;
@@ -1315,7 +1397,6 @@ function drawRuler(
     ctx.stroke();
   });
 
-  // End Point Pulsing Reticles (Diamonds)
   [p1, p2].forEach((p, idx) => {
     const isSnap = idx === 0 ? start.snapType && start.snapType !== 'free' : curr.snapType && curr.snapType !== 'free';
 
@@ -1341,7 +1422,6 @@ function drawRuler(
     }
   });
 
-  // 3. High-Contrast Center Badge with mm & mils
   if (screenDist > 20) {
     const midX = (p1.x + p2.x) / 2;
     const midY = (p1.y + p2.y) / 2;
@@ -1357,7 +1437,6 @@ function drawRuler(
     ctx.save();
     ctx.translate(midX, midY);
 
-    // Box Shadow
     ctx.shadowColor = 'rgba(0, 0, 0, 0.45)';
     ctx.shadowBlur = 8;
     ctx.shadowOffsetY = 2;
@@ -1385,46 +1464,4 @@ function drawRuler(
 
     ctx.restore();
   }
-}
-
-function sampleArcPoints(
-  x1: number, y1: number,
-  mx: number, my: number,
-  x2: number, y2: number,
-  segments = 14
-): { x: number; y: number }[] {
-  const d = 2 * (x1 * (my - y2) + mx * (y2 - y1) + x2 * (y1 - my));
-  if (Math.abs(d) < 1e-6) {
-    return [{ x: x1, y: y1 }, { x: x2, y: y2 }];
-  }
-
-  const ux = ((x1 * x1 + y1 * y1) * (my - y2) + (mx * mx + my * my) * (y2 - y1) + (x2 * x2 + y2 * y2) * (y1 - my)) / d;
-  const uy = ((x1 * x1 + y1 * y1) * (x2 - mx) + (mx * mx + my * my) * (x1 - x2) + (x2 * x2 + y2 * y2) * (y1 - my)) / d;
-  const radius = Math.hypot(x1 - ux, y1 - uy);
-
-  const a1 = Math.atan2(y1 - uy, x1 - ux);
-  let am = Math.atan2(my - uy, mx - ux);
-  let a2 = Math.atan2(y2 - uy, x2 - ux);
-
-  while (am < a1) am += Math.PI * 2;
-  while (a2 < a1) a2 += Math.PI * 2;
-
-  let totalAngle = a2 - a1;
-  let clockwise = false;
-  if (am > a2) {
-    totalAngle = (Math.PI * 2) - totalAngle;
-    clockwise = true;
-  }
-
-  const pts: { x: number; y: number }[] = [];
-  for (let i = 0; i <= segments; i++) {
-    const t = i / segments;
-    const a = clockwise ? a1 - t * totalAngle : a1 + t * totalAngle;
-    pts.push({
-      x: ux + radius * Math.cos(a),
-      y: uy + radius * Math.sin(a)
-    });
-  }
-
-  return pts;
 }

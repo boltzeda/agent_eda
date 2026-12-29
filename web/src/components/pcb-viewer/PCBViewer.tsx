@@ -15,6 +15,8 @@ import {
   ChevronLeft,
   ChevronRight,
   ChevronDown,
+  Sun,
+  Moon,
   PanelLeftClose,
   PanelLeftOpen,
   RotateCcw,
@@ -22,7 +24,6 @@ import {
 import { Tabs, TabsContent } from '@/components/ui/tabs';
 import { loadKicadTextFile, looksLikeHtml, type KicadViewerLocationState } from '@/lib/kicad-file-loader';
 import { getKicadPcbFileName } from '@/lib/kicad-pcb';
-import { useTheme } from '@/themes';
 
 import type {
   PCBData,
@@ -36,6 +37,8 @@ import type {
   CameraPreset
 } from './types';
 import { parseKiCadPCBAsync } from './kicadParser';
+import type { ModelSearchConfig } from './modelLoader';
+import { extractFilesToBundle, is3DModelFileName } from './projectBundle';
 import { SpatialIndex2D } from './spatialIndex';
 import { Viewer2D } from './Viewer2D';
 import { Viewer3D } from './Viewer3D';
@@ -53,6 +56,7 @@ export interface PCBViewerCoreProps {
   onDownload?: () => void;
   onLocalFileLoaded?: (fileName: string, content: string) => void;
   defaultSidebarOpen?: boolean;
+  modelSearchConfig?: ModelSearchConfig;
 }
 
 export function PCBViewerCore({
@@ -66,14 +70,14 @@ export function PCBViewerCore({
   onNext,
   onDownload,
   onLocalFileLoaded,
-  defaultSidebarOpen
+  defaultSidebarOpen,
+  modelSearchConfig
 }: PCBViewerCoreProps): JSX.Element {
-  const { isDark } = useTheme();
   const [pcbData, setPcbData] = useState<PCBData | null>(null);
   const [loading, setLoading] = useState<boolean>(true);
   const [error, setError] = useState<string | null>(null);
 
-  const theme: ThemeMode = isDark ? 'dark' : 'light';
+  const [theme, setTheme] = useState<ThemeMode>('light');
   const [viewMode, setViewMode] = useState<ViewMode>('3d');
   const [activeTool, setActiveTool] = useState<ActiveTool>('select');
   const [solderMaskColor, setSolderMaskColor] = useState<SolderMaskColor>('green');
@@ -105,16 +109,60 @@ export function PCBViewerCore({
     solderMask: true
   });
 
+  const [uploadedModelAssets, setUploadedModelAssets] = useState<Map<string, string>>(() => new Map());
+  const [uploadedProjectDir, setUploadedProjectDir] = useState<string | undefined>(undefined);
+  const [loadedFileName, setLoadedFileName] = useState<string | undefined>(fileName);
+
+  useEffect(() => {
+    setLoadedFileName(fileName);
+  }, [fileName]);
+
+  const effectiveModelConfig = useMemo<ModelSearchConfig | undefined>(() => {
+    const baseAssets = modelSearchConfig?.modelAssets
+      ? (modelSearchConfig.modelAssets instanceof Map
+          ? new Map(modelSearchConfig.modelAssets)
+          : new Map(Object.entries(modelSearchConfig.modelAssets)))
+      : new Map<string, string>();
+    uploadedModelAssets.forEach((v, k) => baseAssets.set(k, v));
+
+    const envUrl =
+      typeof import.meta !== 'undefined' && (import.meta as { env?: Record<string, string> }).env?.VITE_KICAD_3DMODEL_URL
+        ? String((import.meta as { env?: Record<string, string> }).env?.VITE_KICAD_3DMODEL_URL)
+        : undefined;
+
+    if (
+      baseAssets.size === 0 &&
+      !modelSearchConfig?.projectDir &&
+      !uploadedProjectDir &&
+      !modelSearchConfig?.kicad3dModelDir &&
+      !modelSearchConfig?.libraryBaseUrl &&
+      !envUrl
+    ) {
+      return modelSearchConfig;
+    }
+
+    return {
+      ...modelSearchConfig,
+      projectDir: modelSearchConfig?.projectDir ?? uploadedProjectDir,
+      libraryBaseUrl: modelSearchConfig?.libraryBaseUrl ?? envUrl,
+      modelAssets: baseAssets,
+    };
+  }, [modelSearchConfig, uploadedModelAssets, uploadedProjectDir]);
+
   // Parse PCB Content using Web Worker
   const parseBoard = useCallback(async (content: string) => {
     setLoading(true);
     setError(null);
+    setHoveredNet(null);
+    setSelectedNet(null);
+    setSelectedComponent(null);
     try {
       const parsed = await parseKiCadPCBAsync(content);
       setPcbData(parsed);
       setError(null);
     } catch (err: unknown) {
       console.error('Failed to parse PCB:', err);
+      setPcbData(null);
       setError(err instanceof Error ? err.message : 'Failed to parse PCB data');
     } finally {
       setLoading(false);
@@ -122,6 +170,7 @@ export function PCBViewerCore({
   }, []);
 
   const fileInputRef = useRef<HTMLInputElement | null>(null);
+  const modelInputRef = useRef<HTMLInputElement | null>(null);
 
   // Load from initial content or URL or fallback to default sample board
   useEffect(() => {
@@ -144,7 +193,6 @@ export function PCBViewerCore({
           setLoading(false);
         });
     } else if (datapaths.length === 0) {
-      // Default sample: Heartbeat Sensor STM32 only when not waiting for datapaths
       fetch('/heartbeat_sensor_stm32.kicad_pcb')
         .then(async (res) => {
           if (!res.ok) throw new Error('File not found');
@@ -162,21 +210,59 @@ export function PCBViewerCore({
     }
   }, [initialContent, initialFileUrl, loadError, parseBoard, datapaths.length]);
 
-  const handleFileUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
-    if (!file) return;
-    const reader = new FileReader();
-    reader.onload = (event) => {
-      const text = event.target?.result as string;
-      if (text) {
-        onLocalFileLoaded?.(file.name, text);
-        void parseBoard(text);
+  const handleFileUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const files = e.target.files;
+    if (!files || files.length === 0) return;
+    try {
+      const bundle = await extractFilesToBundle(files);
+      if (bundle.modelAssets.size > 0) {
+        setUploadedModelAssets(prev => {
+          const next = new Map(prev);
+          bundle.modelAssets.forEach((v, k) => next.set(k, v));
+          return next;
+        });
       }
-    };
-    reader.readAsText(file);
-    e.target.value = '';
+      if (bundle.projectDir !== undefined) {
+        setUploadedProjectDir(bundle.projectDir);
+      }
+      if (bundle.pcbContent) {
+        const nextName = bundle.fileName || loadedFileName || 'board.kicad_pcb';
+        if (bundle.fileName) setLoadedFileName(bundle.fileName);
+        onLocalFileLoaded?.(nextName, bundle.pcbContent);
+        await parseBoard(bundle.pcbContent);
+      }
+    } catch (err: unknown) {
+      console.error('Failed to load uploaded PCB/zip:', err);
+      setError(err instanceof Error ? err.message : 'Failed to extract uploaded PCB file');
+    } finally {
+      e.target.value = '';
+    }
   };
 
+  const handleModelFilesUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const files = e.target.files;
+    if (!files || files.length === 0) return;
+    try {
+      const bundle = await extractFilesToBundle(files);
+      if (bundle.modelAssets.size > 0) {
+        setUploadedModelAssets(prev => {
+          const next = new Map(prev);
+          bundle.modelAssets.forEach((v, k) => next.set(k, v));
+          return next;
+        });
+      }
+      if (bundle.pcbContent && !pcbData) {
+        const nextName = bundle.fileName || loadedFileName || 'board.kicad_pcb';
+        if (bundle.fileName) setLoadedFileName(bundle.fileName);
+        onLocalFileLoaded?.(nextName, bundle.pcbContent);
+        await parseBoard(bundle.pcbContent);
+      }
+    } catch (err) {
+      console.error('Failed to load 3D model files:', err);
+    } finally {
+      e.target.value = '';
+    }
+  };
 
   // Build 2D Spatial Index when PCBData changes
   const spatialIndex = useMemo(() => {
@@ -241,21 +327,23 @@ export function PCBViewerCore({
             ✕
           </div>
           <p className="text-rose-600 font-bold text-sm mb-2">{displayError || 'No PCB data available'}</p>
-          <p className="text-xs text-slate-500 mb-5">Please provide a valid KiCad PCB file format (.kicad_pcb)</p>
+          <p className="text-xs text-slate-500 mb-5">Please provide a valid KiCad PCB file (.kicad_pcb) or project .zip</p>
 
           <input
             type="file"
-            accept=".kicad_pcb"
+            accept=".kicad_pcb,.brd,.zip"
+            multiple
             ref={fileInputRef}
             onChange={handleFileUpload}
             className="hidden"
           />
           <button
+            type="button"
             onClick={() => fileInputRef.current?.click()}
             className="px-4 py-2 bg-violet-600 hover:bg-violet-700 text-white text-xs font-bold rounded-xl transition flex items-center gap-2 mx-auto shadow-md cursor-pointer"
           >
             <Upload size={14} />
-            <span>Select .kicad_pcb File</span>
+            <span>Select .kicad_pcb or .zip</span>
           </button>
         </div>
       </div>
@@ -316,42 +404,6 @@ export function PCBViewerCore({
               <span>3D PBR</span>
             </button>
           </div>
-
-          {/* Tool Selector - Commented out
-          <div
-            className={`flex rounded-xl p-0.5 border ${isLight ? 'bg-slate-100 border-slate-200' : 'bg-slate-950 border-slate-800'
-              }`}
-          >
-            <button
-              onClick={() => setActiveTool('select')}
-              className={`p-1.5 rounded-lg transition ${activeTool === 'select'
-                  ? isLight
-                    ? 'bg-white text-cyan-600 shadow-xs'
-                    : 'bg-slate-800 text-cyan-400 shadow-xs'
-                  : isLight
-                    ? 'text-slate-500 hover:text-slate-900'
-                    : 'text-slate-400 hover:text-slate-200'
-                }`}
-              title="Selection & Net Inspector"
-            >
-              <MousePointer size={14} />
-            </button>
-            <button
-              onClick={() => setActiveTool(prev => prev === 'measure' ? 'select' : 'measure')}
-              className={`p-1.5 rounded-lg transition ${activeTool === 'measure'
-                  ? isLight
-                    ? 'bg-white text-rose-600 shadow-xs'
-                    : 'bg-slate-800 text-rose-400 shadow-xs'
-                  : isLight
-                    ? 'text-slate-500 hover:text-slate-900'
-                    : 'text-slate-400 hover:text-slate-200'
-                }`}
-              title="Point-to-Point CAD Caliper (Press 'M' to toggle)"
-            >
-              <Ruler size={14} />
-            </button>
-          </div>
-          */}
 
           {/* 3D Camera Preset Angles & Reset View */}
           {viewMode === '3d' && (
@@ -420,12 +472,12 @@ export function PCBViewerCore({
 
         {/* Center / File Navigation Info */}
         <div className="flex items-center gap-3">
-          {fileName && (
+          {loadedFileName && (
             <span
               className={`hidden md:inline-block px-3 py-1 rounded-xl border text-xs font-bold truncate max-w-[200px] ${isLight ? 'bg-slate-100 border-slate-200 text-slate-700' : 'bg-slate-950 border-slate-800 text-slate-300'
                 }`}
             >
-              {fileName}
+              {loadedFileName}
             </span>
           )}
 
@@ -463,11 +515,10 @@ export function PCBViewerCore({
           )}
         </div>
 
-        {/* Right Section: Solder Mask, Surface Finish, Theme Toggle, Download */}
+        {/* Right Section: Solder Mask, Surface Finish, 3D Models, Theme Toggle, Open PCB, Download */}
         <div className="flex items-center gap-1.5 sm:gap-2 flex-wrap">
           {viewMode === '3d' && (
             <>
-              {/* Solder Mask Color Dropdown */}
               <div className="relative inline-flex items-center">
                 <select
                   value={solderMaskColor}
@@ -489,7 +540,6 @@ export function PCBViewerCore({
                   }`} />
               </div>
 
-              {/* Surface Finish Dropdown */}
               <div className="relative inline-flex items-center">
                 <select
                   value={surfaceFinish}
@@ -507,11 +557,38 @@ export function PCBViewerCore({
                 <ChevronDown className={`absolute right-1.5 sm:right-2 top-1/2 -translate-y-1/2 h-3.5 w-3.5 pointer-events-none ${isLight ? 'text-slate-500' : 'text-slate-400'
                   }`} />
               </div>
+
+              <input
+                type="file"
+                ref={modelInputRef}
+                accept=".wrl,.vrml,.step,.stp,.zip"
+                multiple
+                onChange={handleModelFilesUpload}
+                className="hidden"
+              />
+              <button
+                type="button"
+                onClick={() => modelInputRef.current?.click()}
+                className={`px-2.5 py-1 rounded-xl text-[11px] sm:text-xs font-bold transition flex items-center gap-1.5 border shadow-xs cursor-pointer ${
+                  uploadedModelAssets.size > 0
+                    ? 'bg-emerald-50 border-emerald-200 text-emerald-700 hover:bg-emerald-100'
+                    : isLight
+                      ? 'bg-white hover:bg-slate-100 border-slate-200 text-slate-700'
+                      : 'bg-slate-800 hover:bg-slate-700 border-slate-700 text-slate-200'
+                }`}
+                title="Load .wrl / .step 3D models or project .zip for exact component meshes"
+              >
+                <Upload size={12} />
+                <span className="hidden sm:inline">
+                  {uploadedModelAssets.size > 0 ? `3D Models (${uploadedModelAssets.size})` : '3D Models'}
+                </span>
+              </button>
             </>
           )}
 
           {/* Theme Mode Toggle Button */}
-          {/* <button
+          <button
+            type="button"
             onClick={() => setTheme(isLight ? 'dark' : 'light')}
             className={`p-1.5 rounded-xl border transition shadow-xs ${
               isLight
@@ -521,13 +598,14 @@ export function PCBViewerCore({
             title={isLight ? "Switch to Dark Mode" : "Switch to Light Mode"}
           >
             {isLight ? <Moon size={15} /> : <Sun size={15} />}
-          </button> */}
+          </button>
 
           {/* Open Local File Input */}
           <input
             type="file"
             ref={fileInputRef}
-            accept=".kicad_pcb,.brd"
+            accept=".kicad_pcb,.brd,.zip"
+            multiple
             onChange={handleFileUpload}
             className="hidden"
           />
@@ -539,7 +617,7 @@ export function PCBViewerCore({
                 ? 'bg-white hover:bg-slate-100 border-slate-200 text-slate-700'
                 : 'bg-slate-800 hover:bg-slate-700 border-slate-700 text-slate-200'
             }`}
-            title="Open Local KiCad Board File (.kicad_pcb)"
+            title="Open Local KiCad Board File (.kicad_pcb) or Project .zip"
           >
             <Upload size={13} />
             <span className="hidden sm:inline">Open PCB</span>
@@ -560,7 +638,6 @@ export function PCBViewerCore({
 
       {/* Main Workspace Body */}
       <div className="flex-1 min-h-0 flex overflow-hidden relative">
-        {/* Mobile Backdrop for Inspection Sidebar */}
         {sidebarOpen && (
           <div
             onClick={() => setSidebarOpen(false)}
@@ -568,7 +645,6 @@ export function PCBViewerCore({
           />
         )}
 
-        {/* Inspection & CAD Explorer Sidebar */}
         <aside
           className={`h-full transition-all duration-300 ease-in-out shrink-0 overflow-hidden ${
             sidebarOpen
@@ -589,7 +665,6 @@ export function PCBViewerCore({
           />
         </aside>
 
-        {/* Viewport Canvas / WebGL */}
         <main className={`flex-1 h-full relative overflow-hidden ${isLight ? 'bg-slate-100' : 'bg-slate-950'}`}>
           {viewMode === '2d' ? (
             <Viewer2D
@@ -611,6 +686,7 @@ export function PCBViewerCore({
               visibility={vis}
               solderMaskColor={solderMaskColor}
               surfaceFinish={surfaceFinish}
+              modelSearchConfig={effectiveModelConfig}
               theme={theme}
               cameraPreset={cameraPreset}
               resetKey={resetKey}
@@ -624,7 +700,6 @@ export function PCBViewerCore({
             />
           )}
 
-          {/* Active Net Highlight Banner */}
           {(hoveredNet !== null || selectedNet !== null) && (
             <div
               className={`absolute top-4 right-4 px-3.5 py-2 rounded-2xl border shadow-xl flex items-center gap-2.5 z-20 pointer-events-none backdrop-blur-md ${isLight
@@ -639,7 +714,6 @@ export function PCBViewerCore({
             </div>
           )}
 
-          {/* Active Measurement Tool Floating Guidance Banner */}
           {activeTool === 'measure' && (
             <div
               className={`absolute top-4 left-1/2 -translate-x-1/2 px-4 py-2 rounded-2xl border shadow-xl z-20 flex items-center gap-3 text-xs font-semibold backdrop-blur-xl animate-in fade-in slide-in-from-top-3 select-none ${isLight
@@ -686,6 +760,7 @@ export default function PCBViewer(): JSX.Element {
   const [csvRows, setCsvRows] = useState<string[][]>([]);
   const [csvLoading, setCsvLoading] = useState(false);
   const [csvError, setCsvError] = useState<string | null>(null);
+  const [remoteModelAssets, setRemoteModelAssets] = useState<Map<string, string>>(() => new Map());
 
   const [searchParams] = useSearchParams();
   const { id } = useParams();
@@ -733,10 +808,37 @@ export default function PCBViewer(): JSX.Element {
         headers
       });
       const allPaths: string[] = response.data.data.output.data_paths || [];
-      // Prioritize all files with .kicad_pcb extension
       const pcbPaths = allPaths.filter(p => p.toLowerCase().endsWith('.kicad_pcb') || p.toLowerCase().includes('.kicad_pcb'));
+      const modelPaths = allPaths.filter(p => is3DModelFileName(p));
       const activePaths = pcbPaths.length > 0 ? pcbPaths : allPaths;
       setDatapaths(activePaths);
+
+      if (modelPaths.length > 0) {
+        Promise.all(
+          modelPaths.map(async (mp) => {
+            try {
+              const urlRes = await axios.get(`${import.meta.env.VITE_NODE_URL}/downloadfile`, {
+                params: { file_path: mp },
+                headers
+              });
+              const dlUrl = Array.isArray(urlRes.data?.url) ? urlRes.data.url[0] : urlRes.data?.url;
+              if (!dlUrl) return null;
+              const txtRes = await fetch(dlUrl);
+              if (!txtRes.ok) return null;
+              return [mp, await txtRes.text()] as const;
+            } catch {
+              return null;
+            }
+          })
+        ).then((loaded) => {
+          const map = new Map<string, string>();
+          for (const item of loaded) {
+            if (item) map.set(item[0], item[1]);
+          }
+          if (map.size > 0) setRemoteModelAssets(map);
+        });
+      }
+
       if (activePaths.length > 0) {
         await loadBoardFromPath(activePaths[0]);
       } else {
@@ -846,21 +948,19 @@ export default function PCBViewer(): JSX.Element {
     }
   };
 
-  const { isDark } = useTheme();
-
   if (loading) {
     return (
-      <div className={`h-[calc(100dvh-5.5rem)] min-h-[36rem] flex items-center justify-center rounded-xl border ${isDark ? 'bg-slate-950 text-slate-200 border-slate-800' : 'bg-slate-50 text-slate-800 border-slate-200'}`}>
+      <div className="h-[calc(100dvh-5.5rem)] min-h-[36rem] flex items-center justify-center rounded-xl border border-slate-200 bg-slate-50 text-slate-800">
         <div className="text-center">
           <Loader2 className="w-12 h-12 text-violet-600 animate-spin mx-auto mb-4" />
-          <p className={`text-lg font-bold ${isDark ? 'text-slate-100' : 'text-slate-900'}`}>Loading PCB Design...</p>
+          <p className="text-lg font-bold text-slate-900">Loading PCB Design...</p>
         </div>
       </div>
     );
   }
 
   return (
-    <Tabs defaultValue="thermal" className={`w-full h-[calc(100dvh-5.5rem)] min-h-[36rem] flex flex-col overflow-hidden rounded-xl border ${isDark ? 'bg-slate-950 border-slate-800' : 'bg-slate-50 border-slate-200'}`}>
+    <Tabs defaultValue="thermal" className="w-full h-[calc(100dvh-5.5rem)] min-h-[36rem] flex flex-col overflow-hidden rounded-xl border border-slate-200 bg-slate-50">
       <TabsContent value="thermal" className="flex-1 min-h-0 h-full m-0 p-0 overflow-hidden">
         <PCBViewerCore
           initialContent={currentFileContent}
@@ -871,6 +971,7 @@ export default function PCBViewer(): JSX.Element {
           onPrev={goPrev}
           onNext={goNext}
           onDownload={handleDownload}
+          modelSearchConfig={remoteModelAssets.size > 0 ? { modelAssets: remoteModelAssets } : undefined}
           onLocalFileLoaded={(name, content) => {
             setActiveFileName(name);
             setCurrentFileContent(content);
@@ -881,26 +982,26 @@ export default function PCBViewer(): JSX.Element {
         />
       </TabsContent>
 
-      <TabsContent value="si" className={`flex-1 h-full m-0 p-6 overflow-auto ${isDark ? 'bg-slate-950 text-slate-200' : 'bg-slate-50 text-slate-800'}`}>
-        {csvLoading && <p className={`font-semibold text-sm ${isDark ? 'text-slate-400' : 'text-slate-500'}`}>Loading CSV data...</p>}
-        {csvError && <p className="text-rose-500 font-semibold text-sm">{csvError}</p>}
+      <TabsContent value="si" className="flex-1 h-full m-0 p-6 overflow-auto bg-slate-50 text-slate-800">
+        {csvLoading && <p className="text-slate-500 font-semibold text-sm">Loading CSV data...</p>}
+        {csvError && <p className="text-rose-600 font-semibold text-sm">{csvError}</p>}
         {!csvLoading && !csvError && csvRows.length > 0 && (
-          <div className={`overflow-x-auto rounded-2xl border shadow-xs ${isDark ? 'border-slate-800 bg-slate-900' : 'border-slate-200 bg-white'}`}>
-            <table className={`min-w-full text-sm ${isDark ? 'text-slate-200' : 'text-slate-800'}`}>
-              <thead className={`border-b ${isDark ? 'bg-slate-900/90 border-slate-800' : 'bg-slate-50/90 border-slate-200'}`}>
+          <div className="overflow-x-auto rounded-2xl border border-slate-200 bg-white shadow-xs">
+            <table className="min-w-full text-sm text-slate-800">
+              <thead className="bg-slate-50/90 border-b border-slate-200">
                 <tr>
                   {csvHeaders.map((header, idx) => (
-                    <th key={idx} className={`px-4 py-3 text-left font-bold text-xs uppercase tracking-wider ${isDark ? 'text-slate-300' : 'text-slate-700'}`}>
+                    <th key={idx} className="px-4 py-3 text-left font-bold text-slate-700 text-xs uppercase tracking-wider">
                       {header}
                     </th>
                   ))}
                 </tr>
               </thead>
-              <tbody className={isDark ? 'divide-y divide-slate-800' : 'divide-y divide-slate-100'}>
+              <tbody className="divide-y divide-slate-100">
                 {csvRows.map((row, rowIdx) => (
-                  <tr key={rowIdx} className={`transition-colors ${isDark ? 'hover:bg-violet-950/30' : 'hover:bg-violet-50/40'}`}>
+                  <tr key={rowIdx} className="hover:bg-violet-50/40 transition-colors">
                     {row.map((cell, cellIdx) => (
-                      <td key={cellIdx} className={`px-4 py-2.5 text-xs font-mono ${isDark ? 'text-slate-300' : 'text-slate-700'}`}>
+                      <td key={cellIdx} className="px-4 py-2.5 text-xs text-slate-700 font-mono">
                         {cell}
                       </td>
                     ))}
@@ -924,9 +1025,10 @@ export interface PCBViewerEmbedProps {
   fileName?: string;
   className?: string;
   defaultSidebarOpen?: boolean;
+  modelSearchConfig?: ModelSearchConfig;
 }
 
-export function PCBViewerEmbed({ content, fileName, className, defaultSidebarOpen }: PCBViewerEmbedProps): JSX.Element {
+export function PCBViewerEmbed({ content, fileName, className, defaultSidebarOpen, modelSearchConfig }: PCBViewerEmbedProps): JSX.Element {
   const handleDownload = () => {
     if (!content) return;
     const blob = new Blob([content], { type: 'text/plain;charset=utf-8' });
@@ -947,6 +1049,7 @@ export function PCBViewerEmbed({ content, fileName, className, defaultSidebarOpe
         fileName={fileName}
         onDownload={handleDownload}
         defaultSidebarOpen={defaultSidebarOpen ?? false}
+        modelSearchConfig={modelSearchConfig}
       />
     </div>
   );

@@ -1,37 +1,25 @@
-// ============================================================================
-// Spatial Partitioning Engine (2D R-Tree & 3D BVH Acceleration)
-// Enables 60 FPS viewport culling, LOD queries, and sub-millisecond picking
-// ============================================================================
-
 import * as THREE from 'three';
 import {
   computeBoundsTree,
   disposeBoundsTree,
-  acceleratedRaycast
+  acceleratedRaycast,
 } from 'three-mesh-bvh';
-import type { PCBData, SpatialBBox, Footprint, Pad, IndexedPad, Segment, Arc, Via } from './types';
+import type { PCBData, SpatialBBox, Footprint, Pad, Segment, Arc } from './types';
+import { transformLocalPoint } from './pcbGeometry';
 
-type BVHBufferGeometry = THREE.BufferGeometry & {
-  computeBoundsTree?: typeof computeBoundsTree;
-  disposeBoundsTree?: typeof disposeBoundsTree;
-};
-
-type BVHMeshPrototype = typeof THREE.Mesh.prototype & {
-  raycast: typeof acceleratedRaycast;
-};
-
-const bufferGeomProto = THREE.BufferGeometry.prototype as BVHBufferGeometry;
-if (!bufferGeomProto.computeBoundsTree) {
-  bufferGeomProto.computeBoundsTree = computeBoundsTree;
-  bufferGeomProto.disposeBoundsTree = disposeBoundsTree;
-  (THREE.Mesh.prototype as BVHMeshPrototype).raycast = acceleratedRaycast;
+if (!(THREE.BufferGeometry.prototype as any).computeBoundsTree) {
+  (THREE.BufferGeometry.prototype as any).computeBoundsTree = computeBoundsTree;
+  (THREE.BufferGeometry.prototype as any).disposeBoundsTree = disposeBoundsTree;
+  (THREE.Mesh.prototype as any).raycast = acceleratedRaycast;
 }
 
-/**
- * High-performance 2D R-Tree / Bounding Box Spatial Index
- */
+export type IndexedPad = Pad & { globalX: number; globalY: number; footprintRef: string };
+
 export class SpatialIndex2D {
   private items: SpatialBBox[] = [];
+  private padItems: SpatialBBox[] = [];
+  private traceItems: SpatialBBox[] = [];
+  private footprintItems: SpatialBBox[] = [];
   private netMap = new Map<number, SpatialBBox[]>();
   private footprintMap = new Map<string, Footprint>();
 
@@ -43,6 +31,9 @@ export class SpatialIndex2D {
 
   public clear(): void {
     this.items = [];
+    this.padItems = [];
+    this.traceItems = [];
+    this.footprintItems = [];
     this.netMap.clear();
     this.footprintMap.clear();
   }
@@ -51,32 +42,31 @@ export class SpatialIndex2D {
     this.clear();
     const items: SpatialBBox[] = [];
 
-    // Index Footprints & Pads
     for (const fp of pcbData.footprints) {
       this.footprintMap.set(fp.reference || fp.id, fp);
-      const rad = (fp.rotation || 0) * (Math.PI / 180);
-      const cosR = Math.cos(rad);
-      const sinR = Math.sin(rad);
 
-      let fpMinX = Infinity, fpMaxX = -Infinity, fpMinY = Infinity, fpMaxY = -Infinity;
+      let fpMinX = Infinity;
+      let fpMaxX = -Infinity;
+      let fpMinY = Infinity;
+      let fpMaxY = -Infinity;
 
       for (const pad of fp.pads) {
-        const gx = fp.x + pad.x * cosR - pad.y * sinR;
-        const gy = fp.y + pad.x * sinR + pad.y * cosR;
+        const gp = transformLocalPoint(fp.x, fp.y, fp.rotation, pad.x, pad.y);
         const hw = (pad.width || 1) / 2;
         const hh = (pad.height || 1) / 2;
         const padRadius = Math.max(hw, hh);
 
         const padBox: SpatialBBox = {
-          minX: gx - padRadius,
-          maxX: gx + padRadius,
-          minY: gy - padRadius,
-          maxY: gy + padRadius,
+          minX: gp.x - padRadius,
+          maxX: gp.x + padRadius,
+          minY: gp.y - padRadius,
+          maxY: gp.y + padRadius,
           type: 'pad',
-          data: { ...pad, globalX: gx, globalY: gy, footprintRef: fp.reference },
-          net: pad.net
+          data: { ...pad, globalX: gp.x, globalY: gp.y, footprintRef: fp.reference } as IndexedPad,
+          net: pad.net,
         };
         items.push(padBox);
+        this.padItems.push(padBox);
 
         fpMinX = Math.min(fpMinX, padBox.minX);
         fpMaxX = Math.max(fpMaxX, padBox.maxX);
@@ -90,8 +80,10 @@ export class SpatialIndex2D {
       }
 
       if (fp.pads.length === 0) {
-        fpMinX = fp.x - 2; fpMaxX = fp.x + 2;
-        fpMinY = fp.y - 2; fpMaxY = fp.y + 2;
+        fpMinX = fp.x - 2;
+        fpMaxX = fp.x + 2;
+        fpMinY = fp.y - 2;
+        fpMaxY = fp.y + 2;
       }
 
       const fpBox: SpatialBBox = {
@@ -100,12 +92,12 @@ export class SpatialIndex2D {
         minY: fpMinY - 0.5,
         maxY: fpMaxY + 0.5,
         type: 'footprint',
-        data: fp
+        data: fp,
       };
       items.push(fpBox);
+      this.footprintItems.push(fpBox);
     }
 
-    // Index Segments
     for (const seg of pcbData.segments) {
       const hw = (seg.width || 0.25) / 2;
       const segBox: SpatialBBox = {
@@ -115,9 +107,10 @@ export class SpatialIndex2D {
         maxY: Math.max(seg.y1, seg.y2) + hw,
         type: 'segment',
         data: seg,
-        net: seg.net
+        net: seg.net,
       };
       items.push(segBox);
+      this.traceItems.push(segBox);
 
       if (seg.net !== undefined && seg.net !== 0) {
         if (!this.netMap.has(seg.net)) this.netMap.set(seg.net, []);
@@ -125,7 +118,6 @@ export class SpatialIndex2D {
       }
     }
 
-    // Index Arcs
     for (const arc of pcbData.arcs) {
       const hw = (arc.width || 0.25) / 2;
       const arcBox: SpatialBBox = {
@@ -135,9 +127,10 @@ export class SpatialIndex2D {
         maxY: Math.max(arc.startY, arc.midY, arc.endY) + hw,
         type: 'arc',
         data: arc,
-        net: arc.net
+        net: arc.net,
       };
       items.push(arcBox);
+      this.traceItems.push(arcBox);
 
       if (arc.net !== undefined && arc.net !== 0) {
         if (!this.netMap.has(arc.net)) this.netMap.set(arc.net, []);
@@ -145,7 +138,6 @@ export class SpatialIndex2D {
       }
     }
 
-    // Index Vias
     for (const via of pcbData.vias) {
       const hr = (via.size || 0.8) / 2;
       const viaBox: SpatialBBox = {
@@ -155,7 +147,7 @@ export class SpatialIndex2D {
         maxY: via.y + hr,
         type: 'via',
         data: via,
-        net: via.net
+        net: via.net,
       };
       items.push(viaBox);
 
@@ -168,9 +160,6 @@ export class SpatialIndex2D {
     this.items = items;
   }
 
-  /**
-   * Viewport bounding query: Returns all items overlapping [minX, minY, maxX, maxY]
-   */
   public queryRange(minX: number, minY: number, maxX: number, maxY: number): SpatialBBox[] {
     const results: SpatialBBox[] = [];
     const len = this.items.length;
@@ -183,15 +172,83 @@ export class SpatialIndex2D {
     return results;
   }
 
-  /**
-   * Point pick query: Finds closest primitive at (x, y) within tolerance
-   */
-  public pickAt(
-    x: number,
-    y: number,
-    tolerance = 0.5,
-    allowedTypes?: ReadonlySet<SpatialBBox['type']>
-  ): SpatialBBox | null {
+  public queryPads(x: number, y: number, tolerance = 0.5): IndexedPad | null {
+    let closest: IndexedPad | null = null;
+    let closestDistSq = tolerance * tolerance;
+    for (const item of this.padItems) {
+      if (
+        item.maxX < x - tolerance ||
+        item.minX > x + tolerance ||
+        item.maxY < y - tolerance ||
+        item.minY > y + tolerance
+      ) {
+        continue;
+      }
+      const p = item.data as IndexedPad;
+      const distSq = (x - p.globalX) ** 2 + (y - p.globalY) ** 2;
+      if (distSq < closestDistSq) {
+        closestDistSq = distSq;
+        closest = p;
+      }
+    }
+    return closest;
+  }
+
+  public queryTraces(x: number, y: number, tolerance = 0.5): (Segment | Arc) | null {
+    let closest: Segment | Arc | null = null;
+    let closestDistSq = tolerance * tolerance;
+    for (const item of this.traceItems) {
+      if (
+        item.maxX < x - tolerance ||
+        item.minX > x + tolerance ||
+        item.maxY < y - tolerance ||
+        item.minY > y + tolerance
+      ) {
+        continue;
+      }
+      let distSq = Infinity;
+      if (item.type === 'segment') {
+        const seg = item.data as Segment;
+        distSq = distToSegmentSq(x, y, seg.x1, seg.y1, seg.x2, seg.y2);
+      } else {
+        const arc = item.data as Arc;
+        distSq = Math.min(
+          (x - arc.startX) ** 2 + (y - arc.startY) ** 2,
+          (x - arc.midX) ** 2 + (y - arc.midY) ** 2,
+          (x - arc.endX) ** 2 + (y - arc.endY) ** 2
+        );
+      }
+      if (distSq < closestDistSq) {
+        closestDistSq = distSq;
+        closest = item.data;
+      }
+    }
+    return closest;
+  }
+
+  public queryFootprints(x: number, y: number, tolerance = 0.5): Footprint | null {
+    let closest: Footprint | null = null;
+    let closestDistSq = Infinity;
+    for (const item of this.footprintItems) {
+      if (
+        item.maxX < x - tolerance ||
+        item.minX > x + tolerance ||
+        item.maxY < y - tolerance ||
+        item.minY > y + tolerance
+      ) {
+        continue;
+      }
+      const fp = item.data as Footprint;
+      const distSq = (x - fp.x) ** 2 + (y - fp.y) ** 2;
+      if (distSq < closestDistSq) {
+        closestDistSq = distSq;
+        closest = fp;
+      }
+    }
+    return closest;
+  }
+
+  public pickAt(x: number, y: number, tolerance = 0.5): SpatialBBox | null {
     let closestItem: SpatialBBox | null = null;
     let closestDistSq = tolerance * tolerance;
 
@@ -201,9 +258,6 @@ export class SpatialIndex2D {
     const maxY = y + tolerance;
 
     for (const item of this.items) {
-      if (allowedTypes && !allowedTypes.has(item.type)) {
-        continue;
-      }
       if (item.maxX < minX || item.minX > maxX || item.maxY < minY || item.minY > maxY) {
         continue;
       }
@@ -215,25 +269,24 @@ export class SpatialIndex2D {
         const dy = y - padData.globalY;
         distSq = dx * dx + dy * dy;
       } else if (item.type === 'via') {
-        const viaData = item.data as Via;
+        const viaData = item.data;
         const dx = x - viaData.x;
         const dy = y - viaData.y;
         distSq = dx * dx + dy * dy;
       } else if (item.type === 'segment') {
-        const seg = item.data as Segment;
+        const seg = item.data;
         distSq = distToSegmentSq(x, y, seg.x1, seg.y1, seg.x2, seg.y2);
       } else if (item.type === 'arc') {
-        const arc = item.data as Arc;
-        // Approximate dist to arc endpoints and mid
+        const arc = item.data;
         const d1 = (x - arc.startX) ** 2 + (y - arc.startY) ** 2;
         const d2 = (x - arc.midX) ** 2 + (y - arc.midY) ** 2;
         const d3 = (x - arc.endX) ** 2 + (y - arc.endY) ** 2;
         distSq = Math.min(d1, d2, d3);
       } else if (item.type === 'footprint') {
-        const fp = item.data as Footprint;
+        const fp = item.data;
         const dx = x - fp.x;
         const dy = y - fp.y;
-        distSq = dx * dx + dy * dy + 1.0; // slight penalty so pads inside footprint win
+        distSq = dx * dx + dy * dy + 1.0;
       }
 
       if (distSq < closestDistSq) {
@@ -245,43 +298,15 @@ export class SpatialIndex2D {
     return closestItem;
   }
 
-  public queryPads(x: number, y: number, tolerance = 0.5): Pad | null {
-    const hit = this.pickAt(x, y, tolerance, PAD_TYPES);
-    return hit ? (hit.data as Pad) : null;
-  }
-
-  public queryTraces(x: number, y: number, tolerance = 0.5): Segment | Arc | Via | null {
-    const hit = this.pickAt(x, y, tolerance, TRACE_TYPES);
-    return hit ? (hit.data as Segment | Arc | Via) : null;
-  }
-
-  public queryFootprints(x: number, y: number, tolerance = 0.5): Footprint | null {
-    const hit = this.pickAt(x, y, tolerance, FOOTPRINT_TYPES);
-    return hit ? (hit.data as Footprint) : null;
-  }
-
-  /**
-   * Get all elements connected to a given Net ID
-   */
   public getNetItems(netId: number): SpatialBBox[] {
     return this.netMap.get(netId) || [];
   }
 
-  /**
-   * Look up footprint by reference designator (e.g. 'U1', 'R5')
-   */
   public getFootprintByRef(ref: string): Footprint | undefined {
     return this.footprintMap.get(ref);
   }
 }
 
-const PAD_TYPES = new Set<SpatialBBox['type']>(['pad']);
-const TRACE_TYPES = new Set<SpatialBBox['type']>(['segment', 'arc', 'via']);
-const FOOTPRINT_TYPES = new Set<SpatialBBox['type']>(['footprint']);
-
-/**
- * Distance squared from point (px, py) to line segment (x1, y1) - (x2, y2)
- */
 function distToSegmentSq(px: number, py: number, x1: number, y1: number, x2: number, y2: number): number {
   const l2 = (x2 - x1) ** 2 + (y2 - y1) ** 2;
   if (l2 === 0) return (px - x1) ** 2 + (py - y1) ** 2;
@@ -290,26 +315,18 @@ function distToSegmentSq(px: number, py: number, x1: number, y1: number, x2: num
   return (px - (x1 + t * (x2 - x1))) ** 2 + (py - (y1 + t * (y2 - y1))) ** 2;
 }
 
-/**
- * 3D BVH Acceleration Helper: Computes BVH tree on Three.js BufferGeometry
- */
 export function buildMeshBVH(geometry: THREE.BufferGeometry): THREE.BufferGeometry {
-  const bvhGeom = geometry as BVHBufferGeometry;
-  if (geometry && bvhGeom.computeBoundsTree) {
-    bvhGeom.computeBoundsTree({
+  if (geometry && (geometry as any).computeBoundsTree) {
+    (geometry as any).computeBoundsTree({
       maxLeafTris: 10,
-      strategy: 0 // CENTER
+      strategy: 0,
     });
   }
   return geometry;
 }
 
-/**
- * Cleans up BVH memory on geometry
- */
 export function disposeMeshBVH(geometry: THREE.BufferGeometry): void {
-  const bvhGeom = geometry as BVHBufferGeometry;
-  if (geometry && bvhGeom.disposeBoundsTree) {
-    bvhGeom.disposeBoundsTree();
+  if (geometry && (geometry as any).disposeBoundsTree) {
+    (geometry as any).disposeBoundsTree();
   }
 }

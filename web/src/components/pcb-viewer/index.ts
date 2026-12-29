@@ -1,8 +1,8 @@
-// ============================================================================
-// PCB Viewer Engine - Barrel Exports
-// ============================================================================
-
 export * from './types';
+export * from './pcbGeometry';
+export * from './modelLoader';
+export * from './projectBundle';
+export * from './fallbackModels';
 export * from './kicadParser';
 export * from './spatialIndex';
 export * from './materials';

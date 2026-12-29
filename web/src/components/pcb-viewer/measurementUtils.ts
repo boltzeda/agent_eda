@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import type { PCBData, MeasurementPoint, MeasurementResult } from './types';
+import { transformLocalPoint } from './pcbGeometry';
 
 export function findSnapTarget(
   pcbData: PCBData,
@@ -8,7 +9,12 @@ export function findSnapTarget(
   toleranceMm = 1.2
 ): { x: number; y: number; snapLabel: string; snapType: 'pad' | 'via' | 'component' | 'board' | 'free' } {
   let closestDistSq = toleranceMm * toleranceMm;
-  let snapTarget: { x: number; y: number; snapLabel: string; snapType: 'pad' | 'via' | 'component' | 'board' | 'free' } = {
+  let snapTarget: {
+    x: number;
+    y: number;
+    snapLabel: string;
+    snapType: 'pad' | 'via' | 'component' | 'board' | 'free';
+  } = {
     x: worldX,
     y: worldY,
     snapLabel: '',
@@ -16,24 +22,19 @@ export function findSnapTarget(
   };
 
   for (const fp of pcbData.footprints) {
-    const rad = -(fp.rotation || 0) * (Math.PI / 180);
-    const cosR = Math.cos(rad);
-    const sinR = Math.sin(rad);
-
     for (const pad of fp.pads) {
-      const gx = fp.x + pad.x * cosR - pad.y * sinR;
-      const gy = fp.y + pad.x * sinR + pad.y * cosR;
-      const dx = worldX - gx;
-      const dy = worldY - gy;
+      const gp = transformLocalPoint(fp.x, fp.y, fp.rotation, pad.x, pad.y);
+      const dx = worldX - gp.x;
+      const dy = worldY - gp.y;
       const distSq = dx * dx + dy * dy;
 
       if (distSq < closestDistSq) {
         closestDistSq = distSq;
         const netStr = pad.netName ? ` (${pad.netName})` : pad.net ? ` (Net ${pad.net})` : '';
         snapTarget = {
-          x: gx,
-          y: gy,
-          snapLabel: `${fp.reference || 'Comp'} Pin ${pad.name || '1'}${netStr}`,
+          x: gp.x,
+          y: gp.y,
+          snapLabel: `${fp.reference || 'Comp'} Pin ${pad.name}${netStr}`,
           snapType: 'pad'
         };
       }
