@@ -1158,6 +1158,13 @@ class CLICommandsMixin(CLICommandsSessionToolsMixin, CLIHandoffMixin):
         user_request = _command_arg(cmd)
         self._queue_prompt_turn(build_learn_prompt(user_request), "/learn", _t("learn.from_description" if user_request else "learn.from_conversation"))
 
+    def _handle_add_skill_command(self, cmd: str):
+        """Handle /add_skill (alias /add-skill) — copy an external skill into this profile's
+        skills directory and wire its call into eda-design-workflow."""
+        from hermes_cli.add_skill_command import dispatch_add_skill_command
+        output = dispatch_add_skill_command(_command_arg(cmd))
+        _cp(*_lines(output))
+
     def _handle_showcase_command(self, cmd: str):
         """Handle /showcase (aliases /video, /reel) — interactively configure scope & duration
         and render a 16:9 1080p code-to-video walkthrough of this design session."""

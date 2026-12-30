@@ -4,7 +4,6 @@ import argparse
 import json
 import os
 import shutil
-import subprocess
 import sys
 import tempfile
 import time
@@ -27,18 +26,19 @@ from board_audit import (
     _audit_subprocess, audit_zone_pads, _native_kicad_drc,
     _new_drc_findings, _audit_final_connectivity,
 )
+from worker_process import enable_worker_faulthandler, run_worker_subprocess
 
 WORKER_SCRIPT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "lineexplore.py")
 
 
-def _geometry_stage(geo_json, routes_json, via_cost, deadline):
-    import faulthandler
-    faulthandler.enable()     # post-mortem traceback if the C layer crashes
+def _geometry_stage(geo_json, routes_json, via_cost, budget_seconds):
+    enable_worker_faulthandler()
     with open(geo_json) as f:
         geo = json.load(f)
+    deadline = time.monotonic() + float(budget_seconds)
     result = route_geometry(geo, via_cost=via_cost,
                             progress_json=routes_json,
-                            deadline=float(deadline))
+                            deadline=deadline)
     with open(routes_json, "w") as f:
         json.dump(result, f)
     return 0 if not result["failures"] else 2
@@ -80,11 +80,12 @@ def _run_geometry_subprocess(geo, routes_json, via_cost, deadline=None):
     except OSError:
         pass
     env = subprocess_environment()
-    proc = subprocess.run(
+    remaining_budget = max(0.0, deadline - time.monotonic())
+    proc = run_worker_subprocess(
         [sys.executable, "-u", WORKER_SCRIPT,
          "--geometry-stage", geo_json, routes_json, str(via_cost),
-         str(deadline)],
-        env=env, cwd=here)   # inherit stdio: [LE] progress streams live
+         str(remaining_budget)],
+        env=env, cwd=here, timeout=max(60.0, remaining_budget + 60.0))
     if proc.returncode not in (0, 2):
         # crash mid-retry: the per-attempt checkpoint is still a usable board
         if os.path.exists(routes_json):
@@ -100,15 +101,18 @@ def _run_geometry_subprocess(geo, routes_json, via_cost, deadline=None):
                     return result
             except Exception:
                 pass
-        raise RuntimeError(f"geometry stage exited {proc.returncode}")
+        detail = proc.error_detail()
+        message = f"geometry stage exited {proc.returncode}"
+        if detail:
+            message = f"{message}: {detail}"
+        raise RuntimeError(message)
     with open(routes_json) as f:
         return json.load(f)
 
 
 def _postprocess_stage(geo_json, routes_json, via_cost):
     """Normalize the final combined route set in a Shapely-only process."""
-    import faulthandler
-    faulthandler.enable()
+    enable_worker_faulthandler()
     with open(geo_json) as f:
         geo = json.load(f)
     with open(routes_json) as f:
@@ -136,7 +140,7 @@ def _run_postprocess_subprocess(geo, routes_json, via_cost):
         json.dump(geo, f)
     env = subprocess_environment()
     try:
-        proc = subprocess.run(
+        proc = run_worker_subprocess(
             [sys.executable, "-u", WORKER_SCRIPT,
              "--postprocess-stage", geo_json, routes_json, str(via_cost)],
             env=env, cwd=here)
@@ -148,9 +152,12 @@ def _run_postprocess_subprocess(geo, routes_json, via_cost):
                           "postprocess_converted": 0,
                           "postprocess_added_segments": 0,
                           "postprocess_failures": 1})
+            detail = proc.error_detail()
+            failure_msg = f"post-processing stage exited {proc.returncode}"
+            if detail:
+                failure_msg = f"{failure_msg}: {detail}"
             result["postprocess_failures"] = [
-                f"post-processing stage exited {proc.returncode}; "
-                "original route geometry retained"]
+                f"{failure_msg}; original route geometry retained"]
             tmp_json = routes_json + ".post.tmp"
             with open(tmp_json, "w") as f:
                 json.dump(result, f)
@@ -193,12 +200,16 @@ def _apply_subprocess(board_file, out_file, routes_json, drc):
     with open(drc_json, "w") as f:
         json.dump(drc, f)
     env = subprocess_environment()
-    proc = subprocess.run(
+    proc = run_worker_subprocess(
         [sys.executable, "-u", WORKER_SCRIPT,
          "--apply-stage", board_file, out_file, routes_json, drc_json],
         env=env, cwd=here)
     if proc.returncode != 0:
-        raise RuntimeError(f"apply stage exited {proc.returncode}")
+        detail = proc.error_detail()
+        message = f"apply stage exited {proc.returncode}"
+        if detail:
+            message = f"{message}: {detail}"
+        raise RuntimeError(message)
 
 
 def route_board_file(board_file, out_file, drc, via_cost=2.0, verbose=True):
@@ -613,7 +624,7 @@ def main() -> int:
     ap.add_argument("--via-cost", type=float, default=2.0)
     ap.add_argument("--out", help="output board (default <stem>_le_routed.kicad_pcb)")
     ap.add_argument("--geometry-stage", nargs=4,
-                    metavar=("GEO", "ROUTES", "VIACOST", "DEADLINE"),
+                    metavar=("GEO", "ROUTES", "VIACOST", "BUDGET_SECONDS"),
                     help=argparse.SUPPRESS)   # internal subprocess entry
     ap.add_argument("--postprocess-stage", nargs=3,
                     metavar=("GEO", "ROUTES", "VIACOST"),

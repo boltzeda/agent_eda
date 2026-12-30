@@ -977,8 +977,15 @@ def _cmd_skills(rid, params, session, name, arg):
     return _run_pending_review(rid, "skills", arg, session, unknown=_SKILLS_USAGE)
 
 
+def _cmd_add_skill(rid, params, session, name, arg):
+    """/add_skill — copy an external skill into the session profile and wire it into eda-design-workflow."""
+    from hermes_cli.add_skill_command import dispatch_add_skill_command
+    return _exec_out(rid, dispatch_add_skill_command(arg))
+
+
 _SLASH_BUILTINS = {
     "queue": _cmd_queue, "q": _cmd_queue, "learn": _cmd_learn, "plan": _cmd_plan, "init": _cmd_init,
+    "add_skill": _cmd_add_skill, "add-skill": _cmd_add_skill,
     "showcase": _cmd_showcase, "video": _cmd_showcase, "reel": _cmd_showcase,
     "moa": _cmd_moa, "focus": _cmd_focus, "retry": _cmd_retry, "steer": _cmd_steer, "goal": _cmd_goal,
     "loop": _cmd_loop, "undo": _cmd_undo, "snapshot": _cmd_snapshot, "snap": _cmd_snapshot,
