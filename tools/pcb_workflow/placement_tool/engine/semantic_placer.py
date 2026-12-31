@@ -182,10 +182,13 @@ class SemanticPlacer:
         has_connector = any(c.semantic_class == ComponentClass.CONNECTOR for c in self.components.values())
         has_antenna = any(c.semantic_class == ComponentClass.ANTENNA for c in self.components.values())
         has_safety = any(c.semantic_class == ComponentClass.SAFETY for c in self.components.values())
+        has_protection = any(c.semantic_class == ComponentClass.PROTECTION for c in self.components.values())
         has_power = any(c.semantic_class == ComponentClass.POWER_ENTRY for c in self.components.values())
         has_ui = any(c.semantic_class == ComponentClass.USER_INTERFACE for c in self.components.values())
         
-        self.edge_model_active = (has_connector or has_antenna or has_safety or has_power or has_ui)
+        self.edge_model_active = (
+            has_connector or has_antenna or has_safety or has_protection or has_power or has_ui
+        )
         self.log(f"Stage 4: Edge Model Active = {self.edge_model_active}")
 
     # =================================================================
@@ -405,15 +408,23 @@ class SemanticPlacer:
             return candidate_x, candidate_y
 
         # -----------------------------
-        # GROUP CONNECTORS
+        # GROUP CONNECTORS & ANTENNAS
         # -----------------------------
         edge_comps = {"NORTH": [], "SOUTH": [], "EAST": [], "WEST": []}
         edges = ["NORTH", "SOUTH", "EAST", "WEST"]
+        rf_edge = next(
+            (e for e, role in self.board_outline.get("edges", {}).items() if role == EdgeRole.RF_EDGE),
+            None,
+        )
         idx = 0
 
         for comp in self.components.values():
-
-            if comp.semantic_class == ComponentClass.CONNECTOR or comp.interface_type == InterfaceType.POWER:
+            if comp.semantic_class == ComponentClass.ANTENNA:
+                comp.fixed = True
+                edge = rf_edge or edges[idx % 4]
+                edge_comps[edge].append(comp)
+                idx += 1
+            elif comp.semantic_class == ComponentClass.CONNECTOR or comp.interface_type == InterfaceType.POWER:
                 comp.fixed = True
 
                 # distribute
@@ -513,36 +524,26 @@ class SemanticPlacer:
 
         self.log(f"Anchored placed: {anchored_count}")
 
-        # -----------------------------
-        # PLACE FREE COMPONENTS (GRID)
-        # -----------------------------
-        free_comps = sorted(
-            [c for c in self.components.values() if not c.fixed],
-            key=lambda c: c.get_x_length() * c.get_y_length(),
-            reverse=True
-        )
+        def place_on_grid(comps, label):
+            if not comps:
+                return
+            self.log(f"Placing {len(comps)} {label.lower()} components")
+            grid_margin = min(10.0, max(margin, min(W, H) * 0.15))
+            usable_w = max(1.0, W - 2 * grid_margin)
+            usable_h = max(1.0, H - 2 * grid_margin)
 
-        if free_comps:
-
-            self.log(f"Placing {len(free_comps)} free components")
-
-            grid_margin = 10.0
-            usable_w = W - 2 * grid_margin
-            usable_h = H - 2 * grid_margin
-
-            cols = int(math.sqrt(len(free_comps))) + 1
-            rows = (len(free_comps) + cols - 1) // cols
+            cols = int(math.sqrt(len(comps))) + 1
+            rows = (len(comps) + cols - 1) // cols
 
             dx = usable_w / max(cols, 1)
             dy = usable_h / max(rows, 1)
 
-            for i, comp in enumerate(free_comps):
-
+            for i, comp in enumerate(comps):
                 r = i // cols
                 c = i % cols
 
-                cx = min_x + grid_margin + c * dx + dx/2
-                cy = min_y + grid_margin + r * dy + dy/2
+                cx = min_x + grid_margin + c * dx + dx / 2
+                cy = min_y + grid_margin + r * dy + dy / 2
 
                 w = comp.get_x_length()
                 h = comp.get_y_length()
@@ -553,7 +554,27 @@ class SemanticPlacer:
                 comp.translate_to(cx, cy)
                 placed_components.add(comp.name)
 
-                self.log(f"Free {comp.name} → ({cx:.2f},{cy:.2f})")
+                self.log(f"{label} {comp.name} → ({cx:.2f},{cy:.2f})")
+
+        # -----------------------------
+        # PLACE REMAINING FIXED COMPONENTS (e.g. PROTECTION, SAFETY)
+        # -----------------------------
+        unplaced_fixed = sorted(
+            [c for c in self.components.values() if c.fixed and c.name not in placed_components],
+            key=lambda c: c.get_x_length() * c.get_y_length(),
+            reverse=True,
+        )
+        place_on_grid(unplaced_fixed, "Fixed")
+
+        # -----------------------------
+        # PLACE FREE COMPONENTS (GRID)
+        # -----------------------------
+        free_comps = sorted(
+            [c for c in self.components.values() if not c.fixed],
+            key=lambda c: c.get_x_length() * c.get_y_length(),
+            reverse=True,
+        )
+        place_on_grid(free_comps, "Free")
 
     # =================================================================
     # STAGE 9: Validation

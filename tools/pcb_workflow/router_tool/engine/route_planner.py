@@ -586,7 +586,29 @@ def route_geometry(geo, via_cost=2.0, verbose=True, progress_json=None,
                        allow_ripup=False,
                        route_deadline=alternate_deadline)
 
-    _score, failures, items, stats = best
+    if best is None:
+        items = list(geo.get("pre_items") or [])
+        failures = {
+            n: [f"{p.ref}@{p.x:.1f},{p.y:.1f} (board_time_budget_exhausted)"
+                for p in multi[n]]
+            for n in base_order
+        }
+        stats = {
+            "stitched": 0,
+            "through_pads": 0,
+            "pairs": 0,
+            "zone_nets": sum(1 for n in multi if n in zone_map),
+            "nets": len(multi),
+            "attempt": 0,
+            "vias": sum(1 for i in items if i.get("type") == "via"),
+            "wirelength": round(sum(
+                math.hypot(i["b"][0] - i["a"][0], i["b"][1] - i["a"][1])
+                for i in items if i.get("type") == "track"), 4),
+            "blocked_routes": [],
+            "ripup_transaction_errors": 0,
+        }
+    else:
+        _score, failures, items, stats = best
     stats["attempts"] = executed_attempts
     stats["completion_first"] = True
     stats["alternate_orders_tried"] = max(0, executed_attempts - 1)

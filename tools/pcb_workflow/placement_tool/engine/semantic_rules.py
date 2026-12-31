@@ -36,9 +36,18 @@ class PlacementType(Enum):
 # Patterns are checked against: Footprint Name, RefDes, Value
 CLASSIFICATION_RULES = [
     (ComponentClass.ANTENNA, InterfaceType.RF, PlacementType.FIXED,
-     # \b on ANT so word-internal hits (GIANT, ABUNDANT) can't fire; SMA needs a
-     # non-LL follower so common values like "C_Small"/"R_Small" don't match.
-     [r"\bANT(ENNA)?", r"SMA(?!LL)", r"U\.FL", r"IPEX", r"RF_SHIELD"]),
+     # \b on ANT so word-internal hits (GIANT, ABUNDANT) can't fire.
+     # Match SMA RF/coaxial connectors only — never SMA diode packages
+     # (D_SMA, DO-214AC_SMA, SMAF), TVS part numbers (SMAJ*, SMA6J*), or *_Small.
+     [
+         r"\bANT(ENNA)?",
+         r"CONNECTOR_COAXIAL:SMA(?:_|\b)",
+         r"(?<![A-Z0-9_])(?:RP[-_]?)?SMA(?![A-Z0-9_])",
+         r"(?<![A-Z0-9_])(?:RP[-_]?)?SMA_(?:AMPHENOL|MOLEX|SAMTEC|WURTH|TE|CINCH|JOHNSON|EMERSON|LINX|TAOGLAS|EDGE|JACK|PLUG|STRAIGHT|VERTICAL|RIGHTANGLE|HORIZONTAL|PCB|RF|CONN|FEMALE|MALE|BULKHEAD|ENDLAUNCH|LAUNCH)",
+         r"U\.FL",
+         r"IPEX",
+         r"RF_SHIELD",
+     ]),
     
     (ComponentClass.POWER_ENTRY, InterfaceType.POWER, PlacementType.FIXED, 
      [r"BARREL", r"DC_JACK", r"TERMINAL_BLOCK", r"SCREW_TERMINAL", r"VIN"]),

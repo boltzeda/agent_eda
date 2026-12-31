@@ -10,6 +10,7 @@ import tempfile
 from pathlib import Path
 
 from board_apply import _strip_tracks_text
+from worker_process import run_worker_subprocess
 
 PROJECT_ROOT = Path(__file__).resolve().parents[3]
 if str(PROJECT_ROOT) not in sys.path:
@@ -160,14 +161,18 @@ def _audit_subprocess(board_file, geo):
     except OSError:
         pass
     env = subprocess_environment()
-    proc = subprocess.run(
+    proc = run_worker_subprocess(
         [sys.executable, "-u", WORKER_SCRIPT,
          "--audit-stage", board_file, geo_json, out_json],
         env=env, cwd=here)
     if os.path.exists(out_json):
         with open(out_json) as f:
             return json.load(f)
-    raise RuntimeError(f"audit stage exited {proc.returncode}")
+    detail = proc.error_detail()
+    message = f"audit stage exited {proc.returncode}"
+    if detail:
+        message = f"{message}: {detail}"
+    raise RuntimeError(message)
 
 
 def _native_kicad_drc(board_file):

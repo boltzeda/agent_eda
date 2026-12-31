@@ -64,6 +64,8 @@ def install():
             shutil.copy2(home / name, backup / name)
     shutil.copy2(ROOT / 'SOUL.md', home / 'SOUL.md')
     shutil.copytree(ROOT / 'skills/eda-design-workflow', home / 'skills/eda-design-workflow', dirs_exist_ok=True)
+    from hermes_cli.add_skill_command import reapply_custom_workflow_skills
+    reapply_custom_workflow_skills(home_override=home)
     shutil.rmtree(home / 'plugins/eda_workflow', ignore_errors=True)
     for name in PREFERRED:
         path = home / 'skills' / name / 'SKILL.md'
